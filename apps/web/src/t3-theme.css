@@ -474,6 +474,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .model-pool-stats .stat-card span, .model-pool-stats .stat-card small,
 .model-catalog-id { color: #625d78; }
 
+/* Draft 3 loop: no rules inside answers either */
+.answer-body hr, .room-message-body hr { display: none; }
+.model-gateway-row { border-bottom-color: transparent; }
+.answer-body > :first-child, .room-message-body > :first-child { margin-top: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .chat-layout, .page-wrap { animation: none; }
   .new-chat-button, .memory-card, .model-catalog-card { transition: none; }
