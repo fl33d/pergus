@@ -421,7 +421,61 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .mobile-scrim { background: rgba(28, 24, 44, .32); }
 }
 
+/* ===== Draft 2 loop pass (2026-12-12) =====
+   User-directed line removal, starter cards, model grid, contrast. */
+.sidebar-divider { display: none; }
+.chat-tree-list { padding-left: 0; }
+.chat-tree-list::before { display: none; }
+.topbar { border-bottom-color: transparent; box-shadow: none; }
+.composer-toolbar { border-top-color: transparent; }
+.conversation-prompt { border-bottom-color: transparent; }
+.run-panel-head { border-bottom-color: transparent; }
+.room-message { border-top-color: transparent; }
+.profile-row, .instance-row { border-top-color: transparent; }
+.gateway-settings-row, .introspection-gateways > div { border-bottom-color: transparent; }
+.search-footer { border-top-color: transparent; }
+
+/* Starter prompts become suggestion cards with visible descriptions */
+.starter-prompts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 730px);
+}
+.starter-prompts > button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 98px;
+  padding: 16px;
+  text-align: left;
+  border-radius: 14px;
+}
+.starter-prompts > button > span { display: grid; gap: 4px; }
+.starter-prompts small { display: block; }
+.starter-prompts > button > svg:first-child { width: 18px; height: 18px; }
+.starter-prompts strong { font-size: 13px; }
+.starter-prompts small { font-size: 11px; line-height: 1.45; }
+@media (max-width: 760px) {
+  .starter-prompts { grid-template-columns: 1fr; }
+  .starter-prompts > button { min-height: 0; }
+}
+
+/* Model catalogue: two columns on wide screens instead of a tall single list */
+.model-catalog-list { grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1150px) {
+  .model-catalog-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Contrast: small text on lavender raised to >= 4.5:1 (measured) */
+.recent-run-meta, .composer-disclaimer, .composer-disclaimer span,
+.sidebar-section-label, .nested-label, .sidebar-empty, .privacy-note,
+.profile-copy small, .instance-row .profile-copy small,
+.model-pool-stats .stat-card span, .model-pool-stats .stat-card small,
+.model-catalog-id { color: #625d78; }
+
 @media (prefers-reduced-motion: reduce) {
   .chat-layout, .page-wrap { animation: none; }
   .new-chat-button, .memory-card, .model-catalog-card { transition: none; }
+  .starter-prompts > button { transition: none; }
 }
