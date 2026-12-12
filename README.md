@@ -6,6 +6,14 @@ pergus is designed to plan a task, assign separate pieces of work to suitable mo
 
 > **Rebrand note:** pergus was previously developed as FleedAI / Code. The product name, interface branding and metadata now use **pergus** (the AI coding product within the fleed ecosystem). Internal identifiers that would orphan existing data — the Docker Compose project and volume names, database defaults, and the API package name — intentionally keep their existing values until a planned data migration. History and attribution are preserved.
 
+## Languages and technologies
+
+- **Python** — FastAPI backend, orchestration, import pipeline and data access.
+- **TypeScript** — React frontend components and application logic.
+- **CSS** — frontend styling.
+- **HTML** — frontend document shell.
+- **YAML** — Docker Compose configuration.
+
 ## Current build status
 
 This starter is the first implementation scaffold, not a finished production platform. The four ZIP-importer tests pass, and the Compose/Python/frontend manifests parse. Locally verified on CachyOS with Docker Compose: the API and PostgreSQL are healthy, FreeLLMAPI is reachable, model discovery works, and an end-to-end chat response has been returned through the Kilo route. The API currently returns a run after the bounded workflow finishes; live token-by-token progress and resumable checkpoints are later work.
@@ -223,13 +231,13 @@ npm run dev
 
 Set `VITE_API_BASE_URL=http://localhost:8000` in `apps/web/.env.local` when using the Vite development server.
 
-## GitHub and domains
+## GitHub and private access
 
-The public source repository is **[fl33d/pergus](https://github.com/fl33d/pergus)**. The local working copy is \`~/Roadmap/FleedAI\`, with \`main\` tracking \`origin/main\`.
+The public source repository is **[fl33d/pergus](https://github.com/fl33d/pergus)**. Development changes should be made on feature branches, tested, reviewed and merged through pull requests. Never commit `.env`, `private/`, provider keys, exports, database dumps or local backups.
 
-Development changes should be made on feature branches, tested, reviewed and merged through pull requests. Never commit \`.env\`, \`private/\`, provider keys, exports, database dumps or local backups.
+**Private address:** [ai.fleed.app](https://ai.fleed.app/). The hostname is routed through the existing Cloudflare Tunnel and protected by Cloudflare Access. A request without an authorised Access session is redirected to the Access sign-in page. The application itself still binds to loopback on the host; the machine and its services must be running for the address to work.
 
-No domains or public deployment are configured. First add authentication and private remote access using Tailscale; only then consider a Cloudflare Tunnel protected by Cloudflare Access. Do not expose ports 3000, 8000, 3001 or the database directly to the public internet.
+Cloudflare Access is the external access gate, not application-level user authentication. Keep its policy enabled, do not add a public bypass, and do not expose ports 3000, 8000, 3001 or the database directly to the internet. The private hostname is not a public demo or a promise of production readiness.
 
 ## Current limitations / next milestones
 
@@ -237,7 +245,11 @@ No domains or public deployment are configured. First add authentication and pri
 2. Connect and verify the model gateway; test one provider at a time under its current terms and quotas.
 3. Add durable run/checkpoint storage and live progress events.
 4. Add projects, scoped memory retrieval and a proper source browser.
-5. Add authentication and private remote access using Tailscale first.
+5. Add application-level authentication and strengthen the private remote-access model.
 6. Add user-approved backups, restore testing and then any domain/tunnel setup.
 
-No deployments, public networking, paid services, automatic account creation, or quota workarounds are part of this first build.
+No public unauthenticated deployment, paid services, automatic account creation, or quota workarounds are part of this first build. The existing Access-protected hostname is only a private entry point.
+
+## Interface design
+
+The current interface direction builds on the private **Operator** workbench. Its three design drafts and Cloudflare-inspired interaction principles are documented in [docs/HAMOOD-SIGNATURE-REVIEW-2026-11-29.md](docs/HAMOOD-SIGNATURE-REVIEW-2026-11-29.md). pergus remains local-first and Cloudflare Access protected; this visual direction does not expose it publicly.

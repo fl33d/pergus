@@ -1,15 +1,40 @@
-name: quality
+name: Quality
 
 on:
   pull_request:
+    branches: [main]
   push:
-    branches:
-      - main
-      - feat/**
+    branches: [main, "feat/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  web:
+    name: Frontend type-check and build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install frontend
+        working-directory: apps/web
+        run: npm ci
+      - name: Build frontend
+        working-directory: apps/web
+        run: npm run build
+
   api:
-    runs-on: ubuntu-latest
+    name: API tests
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,23 +43,8 @@ jobs:
           cache: pip
           cache-dependency-path: apps/api/pyproject.toml
       - name: Install API and test dependencies
-        run: python -m pip install -e "apps/api[dev]"
+        working-directory: apps/api
+        run: python -m pip install -e ".[dev]"
       - name: Run API tests
         working-directory: apps/api
-        run: pytest -q
-
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - name: Install frontend dependencies
-        working-directory: apps/web
-        run: npm ci
-      - name: Build frontend
-        working-directory: apps/web
-        run: npm run build
+        run: python -m pytest -q
