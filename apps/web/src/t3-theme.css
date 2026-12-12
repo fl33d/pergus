@@ -11,17 +11,17 @@
   --surface-hover: #f0eef7;
   --text: #2a2735;
   --strong: #17141f;
-  --muted: #6e6a7e;
-  --quiet: #9b97ad;
+  --muted: #55506a;
+  --quiet: #625d78;
   --line: rgba(35, 30, 60, .10);
   --line-strong: rgba(35, 30, 60, .18);
   --hover: rgba(255, 255, 255, .65);
   --subtle: #f4f2f9;
-  --focus: #6e72a8;
+  --focus: #4c4f8f;
   --t3-lav: #a7abc2;
   --t3-lav-soft: #e7e5f3;
   --t3-lav-pale: #f4f2f9;
-  --t3-lav-deep: #6e72a8;
+  --t3-lav-deep: #4c4f8f;
   --t3-accent: #7a6fe0;
   --t3-ink-btn: #17141f;
   --t3-shadow-sm: 0 1px 2px rgba(35, 30, 60, .06), 0 4px 14px -6px rgba(35, 30, 60, .14);
@@ -58,8 +58,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .brand-word { color: var(--strong); }
 .brand-word::after { content: "."; color: #6e72a8; }
 .sidebar-divider { background: var(--line); }
-.sidebar-section-label, .nested-label { color: var(--quiet); }
-.sidebar-count { background: var(--t3-lav-soft); color: #6e72a8; }
+.sidebar-count { background: var(--t3-lav-soft); color: var(--t3-lav-deep); }
 .sidebar-leaf {
   border-radius: 10px; color: var(--text);
   transition: background .16s var(--t3-ease), color .16s, box-shadow .16s var(--t3-ease);
@@ -194,19 +193,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   color: var(--strong); background: #ffffff; border-color: var(--line);
   box-shadow: var(--t3-shadow-sm);
 }
-.sidebar-view-icon { color: #8a86a0; }
+.sidebar-view-icon { color: #625d78; }
 .sidebar-view-link.active .sidebar-view-icon { color: var(--t3-accent); }
-.sidebar-section-label, .nested-label { color: #7d7994; }
 .quick-search-button { color: #5f5b72; }
 .quick-search-button:hover { color: var(--strong); background: rgba(255, 255, 255, .7); border-color: var(--line); }
-.recent-run-meta, .sidebar-empty, .privacy-note { color: #7a7690; }
 .profile-copy strong, .instance-row .profile-copy strong { color: var(--strong); }
-.profile-copy small, .instance-row .profile-copy small { color: #7a7690; }
 .profile-row, .instance-row { border-top-color: var(--line); }
-.instance-row .profile-settings-icon { color: #8a86a0; }
+.instance-row .profile-settings-icon { color: #625d78; }
 .topbar-context, .breadcrumb-current, .crumb-slash { color: #55506a; }
 
-.welcome-block > p, .page-heading p { color: #6e6a7e; }
+.welcome-block > p, .page-heading p { color: var(--muted); }
 .page-heading h1, .section-heading h2 { color: var(--strong); }
 .eyebrow { color: var(--t3-lav-deep); }
 .starter-prompts > button {
@@ -240,7 +236,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .mode-select {
   background: #eeebf6; border-color: var(--line); border-radius: 999px; padding: 2px;
 }
-.mode-select button { color: #6e6a7e; border-radius: 999px; }
+.mode-select button { color: var(--muted); border-radius: 999px; }
 .mode-select button:hover { color: var(--strong); }
 .mode-select button.selected {
   color: var(--strong); background: #ffffff;
@@ -252,8 +248,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 .model-select:hover, .model-select.is-open { color: var(--strong); background: #ffffff; border-color: var(--line-strong); }
 .model-select-copy strong { color: var(--strong); }
-.model-select-copy small { color: #6e6a7e; }
-.model-select > svg { color: #6e6a7e; }
+.model-select-copy small { color: var(--muted); }
+.model-select > svg { color: var(--muted); }
 .room-round-select {
   color: var(--strong); background: var(--t3-lav-pale); border-color: var(--line); border-radius: 10px;
 }
@@ -263,22 +259,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 .send-button:hover:not(:disabled) { background: #2b2738; transform: translateY(-1px); }
 .send-button:active:not(:disabled) { transform: scale(.95); }
-.send-button:disabled { background: var(--t3-lav-soft); color: #9b97ad; border-color: transparent; }
+.send-button:disabled { background: var(--t3-lav-soft); color: #625d78; border-color: transparent; }
 .upload-button {
   background: var(--t3-ink-btn); color: #ffffff; border-color: var(--t3-ink-btn); border-radius: 10px;
 }
 .upload-button:hover { background: #2b2738; }
-.composer-disclaimer, .composer-disclaimer span { color: #8a869e; }
 .spinner { border-color: rgba(110, 114, 168, .28); border-top-color: var(--t3-lav-deep); }
 .spinner.dark { border-color: rgba(110, 114, 168, .3); border-top-color: var(--t3-lav-deep); }
 
-/* Popovers: white panels instead of the old dark glass */
+/* Popovers: white panels instead of the old dark glass.
+   Anchoring pinned here (styles.css sets top:, ui-polish.css sets
+   bottom: without resetting top — merged in Draft 4, was a separate
+   block at the old :386). 160ms entrance, origin at the trigger. */
+@keyframes t3-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 .model-menu, .participant-menu {
   background: #ffffff; color: var(--text);
   border: 1px solid var(--line-strong); border-radius: 14px;
   box-shadow: var(--t3-shadow-md);
   -webkit-backdrop-filter: none; backdrop-filter: none;
+  transform-origin: bottom left;
+  animation: t3-menu-in .16s var(--t3-ease) both;
 }
+.model-menu { top: auto; bottom: calc(100% + 9px); left: 0; transform: none; }
 .model-menu button { color: var(--text); border-radius: 10px; }
 .model-menu button:hover, .model-menu button.selected { background: var(--t3-lav-soft); }
 .model-menu button strong, .model-menu-heading { color: var(--strong); }
@@ -362,7 +367,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   color: #55506a; background: var(--t3-lav-pale); border-color: var(--line);
 }
 .introspection-capabilities span.capability-on { color: #4c4f8f; background: var(--t3-lav-soft); }
-.model-catalog-id { color: #8a869e; }
 .model-status { color: #55506a; background: var(--t3-lav-pale); }
 .model-status.available { color: #4c4f8f; background: var(--t3-lav-soft); }
 .gateway-settings-list, .introspection-gateways { border-top-color: var(--line); }
@@ -378,17 +382,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .global-alert { color: var(--strong); }
 .global-alert button { color: inherit; }
 .connection-pill.offline i { background: #b8b4c8; }
-.connection-pill.checking i { background: #9b97ad; }
-
-/* Model menu anchoring: styles.css sets top:, ui-polish.css sets bottom:
-   without resetting top, so the menu collapsed to a sliver. Pin it above
-   the composer button explicitly. */
-.model-menu {
-  top: auto;
-  bottom: calc(100% + 9px);
-  left: 0;
-  transform: none;
-}
+.connection-pill.checking i { background: #625d78; }
 
 /* Model pool surfaces (higher-specificity dark rules in the old layers) */
 .model-pool-stats .stat-card {
@@ -401,7 +395,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   box-shadow: var(--t3-shadow-sm); color: var(--text);
 }
 .model-pool-connections .model-gateway-row {
-  background: transparent; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; border: 0;
   border-radius: 0; box-shadow: none;
 }
 
@@ -433,6 +427,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .room-message { border-top-color: transparent; }
 .profile-row, .instance-row { border-top-color: transparent; }
 .gateway-settings-row, .introspection-gateways > div { border-bottom-color: transparent; }
+.gateway-settings-list { border-top-color: transparent; }
 .search-footer { border-top-color: transparent; }
 
 /* Starter prompts become suggestion cards with visible descriptions */
@@ -476,11 +471,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 /* Draft 3 loop: no rules inside answers either */
 .answer-body hr, .room-message-body hr { display: none; }
-.model-gateway-row { border-bottom-color: transparent; }
 .answer-body > :first-child, .room-message-body > :first-child { margin-top: 0; }
 
+/* Draft 4 (audit B1/B2/B10): gateway-row border removed at its source
+   rule above (.model-pool-connections .model-gateway-row) — the Draft 3
+   low-specificity override here never won. Small-text tokens darkened in
+   :root (--muted/--quiet/--t3-lav-deep) so every var() consumer passes;
+   superseded duplicate rules (.sidebar-section-label x2,
+   .recent-run-meta/.profile-copy small, .composer-disclaimer) deleted. */
+.model-menu-footer { border-top-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .chat-layout, .page-wrap { animation: none; }
   .new-chat-button, .memory-card, .model-catalog-card { transition: none; }
   .starter-prompts > button { transition: none; }
+  .model-menu, .participant-menu { animation: none; }
 }
