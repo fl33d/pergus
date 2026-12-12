@@ -157,7 +157,7 @@ def load_gateway_connections(
 
 
 def normalise_model(connection: GatewayConnection, raw: dict[str, Any], index: int) -> dict[str, Any] | None:
-    """Convert an upstream model card into FleedAI's provider-neutral model record."""
+    """Convert an upstream model card into Pergus's provider-neutral model record."""
     model_id = raw.get("id")
     if not isinstance(model_id, str) or not model_id.strip():
         return None

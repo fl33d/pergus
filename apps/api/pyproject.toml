@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fleedai-api"
 version = "0.1.0"
-description = "Local-first orchestration and memory API for FleedAI"
+description = "Local-first orchestration and memory API for pergus"
 requires-python = ">=3.11,<3.14"
 dependencies = [
   "fastapi>=0.129,<1.0",

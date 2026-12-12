@@ -1,4 +1,4 @@
-# FleedAI privacy boundaries
+# pergus privacy boundaries
 
 1. Keep this service bound to loopback until authentication and private remote access are implemented.
 2. Keep the source export in `private/import/exports/`; it is never attached to a model prompt.

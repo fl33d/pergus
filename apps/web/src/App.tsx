@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Archive, ArrowDown, ArrowRight, BookOpen, Boxes, Check,
+  Archive, ArrowDown, ArrowRight, Check,
   CheckCircle2, ChevronDown, ChevronRight, Clock3, Cpu, Database,
-  FileUp, Fingerprint, Folder, Globe2, Layers3, LockKeyhole, Menu,
-  MessageSquare, MoreHorizontal, Network, Paperclip, PanelLeftClose,
+  FileUp, Fingerprint, Globe2, Layers3, LockKeyhole, Menu,
+  MessageSquare, Network, PanelLeftClose,
   PanelLeftOpen, Pin, Plus, RefreshCw, Search, Send, Settings2,
-  ShieldCheck, Workflow, X,
+  ShieldCheck, Users, Workflow, X,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -16,16 +16,23 @@ type Mode = "quick" | "normal" | "deep";
 type SearchItem = { label: string; meta: string; view?: View; run?: RunResult };
 
 const viewItems: Array<{ id: View; label: string; icon: typeof MessageSquare }> = [
-  { id: "chat", label: "New chat", icon: MessageSquare },
-  { id: "runs", label: "Run history", icon: Clock3 },
-  { id: "memory", label: "Memory & imports", icon: Database },
-  { id: "models", label: "Model pool", icon: Cpu },
+  { id: "chat", label: "Chat", icon: MessageSquare },
+  { id: "runs", label: "History", icon: Clock3 },
+  { id: "memory", label: "Memory", icon: Database },
+  { id: "models", label: "Models", icon: Cpu },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
 function App() {
   const [view, setView] = useState<View>("chat");
   const [mode, setMode] = useState<Mode>("normal");
+  const [groupMode, setGroupMode] = useState(false);
+  const [discussionRounds, setDiscussionRounds] = useState<1 | 2>(1);
+  const [selectedModelIds, setSelectedModelIds] = useState<string[]>([]);
+  const [participantMenuOpen, setParticipantMenuOpen] = useState(false);
+  const [expandedParticipantProvider, setExpandedParticipantProvider] = useState<string | null>(null);
+  const [participantSearch, setParticipantSearch] = useState("");
+  const participantMenuRef = useRef<HTMLDivElement>(null);
   const [strategy, setStrategy] = useState("smart");
   const [prompt, setPrompt] = useState("");
   const [includeMemory, setIncludeMemory] = useState(false);
@@ -33,6 +40,7 @@ function App() {
   const [status, setStatus] = useState<any>(null);
   const [runs, setRuns] = useState<RunResult[]>([]);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
+  const [approvedMemories, setApprovedMemories] = useState<MemoryItem[]>([]);
   const [imports, setImports] = useState<any[]>([]);
   const [modelCatalog, setModelCatalog] = useState<ModelCard[]>([]);
   const [modelGateways, setModelGateways] = useState<GatewayStatus[]>([]);
@@ -50,22 +58,24 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState({ recents: true, folders: false, workspaces: false, models: false, knowledge: false });
+  const [expanded, setExpanded] = useState({ recents: true });
   const [pinned, setPinned] = useState<string[]>([]);
 
   const gatewayReady = Boolean(status?.gateway?.reachable);
   const searchConfigured = Boolean(status?.search?.configured);
   const pendingCount = memories.length;
+  const externalMemoryCount = approvedMemories.length;
 
   async function refresh() {
     try {
-      const [nextStatus, nextRuns, nextMemories, nextImports] = await Promise.all([
-        api.status(), api.runs(), api.memories("pending"), api.imports(),
+      const [nextStatus, nextRuns, nextMemories, nextApprovedMemories, nextImports] = await Promise.all([
+        api.status(), api.runs(), api.memories("pending"), api.memories("approved"), api.imports(),
       ]);
       setStatus(nextStatus);
       setModelGateways(nextStatus.gateway?.gateways || []);
       setRuns(nextRuns.data);
       setMemories(nextMemories.data);
+      setApprovedMemories((nextApprovedMemories.data || []).filter((item) => item.external_allowed));
       setImports(nextImports.data);
       setError("");
     } catch (e) {
@@ -80,7 +90,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (view !== "models") return;
+    if (view !== "models" && !groupMode) return;
+    if (modelCatalog.length > 0) return;
     let cancelled = false;
     setModelCatalogLoading(true);
     api.models().then((registry) => {
@@ -93,11 +104,24 @@ function App() {
       if (!cancelled) setModelCatalogLoading(false);
     });
     return () => { cancelled = true; };
-  }, [view]);
+  }, [view, groupMode, modelCatalog.length]);
+
+  useEffect(() => {
+    if (!participantMenuOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!participantMenuRef.current?.contains(event.target as Node)) {
+        setParticipantMenuOpen(false);
+        setParticipantSearch("");
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [participantMenuOpen]);
 
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem("fleedai:pinned-runs");
+      // pergus replaced the fleedai:pinned-runs key; fall back to it once so pins survive the rebrand.
+      const stored = window.localStorage.getItem("pergus:pinned-runs") ?? window.localStorage.getItem("fleedai:pinned-runs");
       if (stored) setPinned(JSON.parse(stored) as string[]);
     } catch {
       setPinned([]);
@@ -105,7 +129,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    try { window.localStorage.setItem("fleedai:pinned-runs", JSON.stringify(pinned)); } catch { /* Local pinning is optional. */ }
+    try { window.localStorage.setItem("pergus:pinned-runs", JSON.stringify(pinned)); } catch { /* Local pinning is optional. */ }
   }, [pinned]);
 
   useEffect(() => {
@@ -115,9 +139,15 @@ function App() {
         setSearchOpen(true);
         setQuery("");
       }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        newChat();
+      }
       if (event.key === "Escape") {
         setSearchOpen(false);
         setModelMenuOpen(false);
+        setParticipantMenuOpen(false);
+        setParticipantSearch("");
         setMobileNav(false);
       }
     };
@@ -130,6 +160,8 @@ function App() {
     setMobileNav(false);
     setSearchOpen(false);
     setModelMenuOpen(false);
+    setParticipantMenuOpen(false);
+    setParticipantSearch("");
   }
 
   function newChat() {
@@ -138,6 +170,11 @@ function App() {
     setError("");
     setNotice("");
     setSearchRequested(false);
+    setGroupMode(false);
+    setSelectedModelIds([]);
+    setParticipantMenuOpen(false);
+    setExpandedParticipantProvider(null);
+    setDiscussionRounds(1);
     goTo("chat");
   }
 
@@ -159,13 +196,20 @@ function App() {
 
   async function submitTask() {
     if (!prompt.trim() || running) return;
+    if (groupMode && selectedModelIds.length === 1) {
+      setError("Choose at least two models for a group chat, or switch back to Automatic.");
+      setParticipantMenuOpen(true);
+      return;
+    }
     setRunning(true);
     setError("");
     setNotice("");
     setCurrentRun(null);
     const taskPrompt = `${prompt.trim()}${searchRequested && searchConfigured ? "\n\nUse web research where relevant and include source URLs in the result." : ""}`;
     try {
-      const result = await api.run({ prompt: taskPrompt, mode, model_strategy: strategy, include_memory: includeMemory });
+      const result = groupMode
+        ? await api.groupChat({ prompt: taskPrompt, model_strategy: strategy, include_memory: includeMemory, discussion_rounds: discussionRounds, model_ids: selectedModelIds, use_web_search: searchRequested && searchConfigured })
+        : await api.run({ prompt: taskPrompt, mode, model_strategy: strategy, include_memory: includeMemory });
       setCurrentRun(result);
       setPrompt("");
       if (result.status === "failed") setError(result.error || "The run failed");
@@ -206,11 +250,11 @@ function App() {
   }
 
   const searchItems = useMemo<SearchItem[]>(() => [
-    { label: "New chat", meta: "Start a task", view: "chat" },
-    { label: "Run history", meta: "Past tasks", view: "runs" },
-    { label: "Memory & imports", meta: "Context library", view: "memory" },
-    { label: "Model pool", meta: "Models, providers and capabilities", view: "models" },
-    { label: "Settings", meta: "Gateway and privacy", view: "settings" },
+    { label: "New chat", meta: "Start a conversation", view: "chat" },
+    { label: "History", meta: "Past conversations", view: "runs" },
+    { label: "Memory", meta: "Reviewed context", view: "memory" },
+    { label: "Models", meta: "Models, providers and capabilities", view: "models" },
+    { label: "Settings", meta: "Connections and privacy", view: "settings" },
     ...runs.map((run) => ({ label: run.prompt, meta: `${run.mode} · ${run.status}`, run })),
   ], [runs]);
   const filteredSearchItems = searchItems.filter((item) => `${item.label} ${item.meta}`.toLowerCase().includes(query.toLowerCase())).slice(0, 10);
@@ -229,6 +273,26 @@ function App() {
   });
   const availableModelCount = modelCatalog.filter((model) => model.available).length;
   const reachableGatewayCount = modelGateways.filter((gateway) => gateway.reachable).length;
+  const participantBuckets = useMemo(() => {
+    const groups = new Map<string, ModelCard[]>();
+    modelCatalog.filter((model) => model.available).forEach((model) => {
+      const provider = (model.provider || model.gateway_name || "Other models").trim();
+      const current = groups.get(provider) || [];
+      current.push(model);
+      groups.set(provider, current);
+    });
+    return [...groups.entries()]
+      .map(([provider, models]) => [provider, models.sort((a, b) => a.name.localeCompare(b.name))] as const)
+      .sort(([a], [b]) => a.localeCompare(b));
+  }, [modelCatalog]);
+  const filteredParticipantBuckets = participantBuckets
+    .map(([provider, models]) => [provider, models.filter((model) => {
+      const term = participantSearch.trim().toLowerCase();
+      return !term || [model.name, model.model_id, model.provider, model.gateway_name]
+        .some((value) => String(value || "").toLowerCase().includes(term));
+    })] as const)
+    .filter(([, models]) => models.length > 0);
+  const selectedParticipants = modelCatalog.filter((model) => selectedModelIds.includes(model.id));
 
   function chooseSearchItem(item: SearchItem) {
     if (item.run) openRun(item.run);
@@ -243,7 +307,7 @@ function App() {
         <div className="sidebar-inner">
           <div className="brand-row">
             <button className="brand-lockup" onClick={newChat} aria-label="New chat home">
-              {!sidebarCollapsed && <span className="brand-word">fleedai</span>}
+              {!sidebarCollapsed && <span className="brand-word">pergus</span>}
             </button>
             <button className="icon-button sidebar-collapse" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
               {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -258,8 +322,30 @@ function App() {
             </button>
             <button className="quick-search-button" onClick={() => { setSearchOpen(true); setQuery(""); }} title="Quick search">
               <Search size={15} /><span>Quick search...</span>
-              {!sidebarCollapsed && <kbd>Ctrl K</kbd>}
+              {!sidebarCollapsed && <kbd>⌘ K</kbd>}
             </button>
+          </div>
+
+          <div className="sidebar-section sidebar-primary-navigation" aria-label="Primary navigation">
+            {!sidebarCollapsed && <div className="sidebar-section-label">WORKSPACE</div>}
+            {viewItems.map((item) => {
+              const Icon = item.icon;
+              const active = view === item.id;
+              return <button
+                key={item.id}
+                type="button"
+                className={`sidebar-view-link ${active ? "active" : ""}`}
+                data-view={item.id}
+                onClick={() => goTo(item.id)}
+                aria-current={active ? "page" : undefined}
+                title={item.label}
+              >
+                <span className="sidebar-view-icon"><Icon size={15} aria-hidden="true" /></span>
+                {!sidebarCollapsed && <span className="sidebar-view-label">{item.label}</span>}
+                {!sidebarCollapsed && item.id === "memory" && pendingCount > 0 && <span className="sidebar-count">{pendingCount}</span>}
+                <span className="sidebar-view-mark" aria-hidden="true" />
+              </button>;
+            })}
           </div>
 
           <div className="sidebar-section sidebar-recents">
@@ -285,33 +371,6 @@ function App() {
             </div>}
           </div>
 
-          {!sidebarCollapsed && <div className="sidebar-divider" />}
-          <div className="sidebar-section">
-            {!sidebarCollapsed && <div className="sidebar-section-label">WORKSPACE</div>}
-            <SidebarAccordion icon={<Folder size={15} />} title="Folders" expanded={expanded.folders} onToggle={() => toggleSection("folders")} collapsed={sidebarCollapsed}>
-              <SidebarLeaf label="No folders yet" muted />
-              <SidebarLeaf label="Create a folder" onClick={() => setNotice("Folder organisation is not connected yet.")} />
-            </SidebarAccordion>
-            <SidebarAccordion icon={<Boxes size={15} />} title="Workspaces" expanded={expanded.workspaces} onToggle={() => toggleSection("workspaces")} collapsed={sidebarCollapsed}>
-              <SidebarLeaf label="Personal space" active />
-            </SidebarAccordion>
-            <SidebarAccordion icon={<Cpu size={15} />} title="Models" expanded={expanded.models} onToggle={() => toggleSection("models")} collapsed={sidebarCollapsed}>
-              <SidebarLeaf label="Model pool" detail={gatewayReady ? `${status?.gateway?.ready_models ?? 0} ready` : "Gateway offline"} onClick={() => goTo("models")} />
-              <SidebarLeaf label="Gateway connections" onClick={() => goTo("settings")} />
-            </SidebarAccordion>
-            <SidebarAccordion icon={<BookOpen size={15} />} title="Knowledge" expanded={expanded.knowledge} onToggle={() => toggleSection("knowledge")} collapsed={sidebarCollapsed} badge={pendingCount ? String(pendingCount) : undefined}>
-              <SidebarLeaf label="Memory & imports" detail={pendingCount ? `${pendingCount} to review` : undefined} onClick={() => goTo("memory")} />
-              <SidebarLeaf label="Source archives" onClick={() => goTo("memory")} />
-            </SidebarAccordion>
-          </div>
-
-          <div className="sidebar-bottom">
-            <button className={`profile-row ${sidebarCollapsed ? "profile-row-compact" : ""}`} onClick={() => goTo("settings")} title="Settings">
-              <Settings2 className="profile-settings-icon" size={16} />
-              {!sidebarCollapsed && <span className="profile-copy"><strong>Personal space</strong><small>Local instance</small></span>}
-              {!sidebarCollapsed && <MoreHorizontal size={16} />}
-            </button>
-          </div>
         </div>
       </aside>
 
@@ -320,26 +379,9 @@ function App() {
           <div className="topbar-left">
             <button className="icon-button desktop-rail-toggle" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button>
             <button className="icon-button mobile-menu" onClick={() => { setSidebarCollapsed(false); setMobileNav(true); }} aria-label="Open menu"><Menu size={18} /></button>
-            <span className="topbar-context">{activeLabel.toUpperCase()}</span>
+            <span className="topbar-context">{activeLabel}</span>
           </div>
-          <div className="topbar-center">
-            <div className="model-select-wrap">
-              <button className={`model-select ${modelMenuOpen ? "is-open" : ""}`} onClick={() => setModelMenuOpen((value) => !value)} aria-expanded={modelMenuOpen}>
-                <span className="model-select-copy"><strong>Model routing</strong><small>{strategyLabel(strategy)}</small></span>
-                <ChevronDown size={14} />
-              </button>
-              {modelMenuOpen && <div className="model-menu" role="menu">
-                <div className="model-menu-heading">ROUTING STRATEGY</div>
-                {(["smart", "balanced", "fast"] as const).map((option) => <button key={option} className={strategy === option ? "selected" : ""} role="menuitem" onClick={() => { setStrategy(option); setModelMenuOpen(false); }}>
-                  <span><strong>{strategyLabel(option)}</strong><small>{strategyDescription(option)}</small></span>
-                  {strategy === option && <Check size={15} />}
-                </button>)}
-                <div className="model-menu-footer">{gatewayReady ? `${status?.gateway?.ready_models ?? 0} models ready through gateway` : "Gateway is not connected"}</div>
-              </div>}
-            </div>
-          </div>
-          <div className="topbar-right">
-            <div className={`connection-pill ${gatewayReady ? "online" : "offline"}`}><i />{gatewayReady ? `${status.gateway.ready_models} ready` : "Gateway offline"}</div>
+          <div className="topbar-right"><div className={status ? (gatewayReady ? "connection-pill online" : "connection-pill offline") : "connection-pill checking"}><i />{status ? (gatewayReady ? String(status.gateway.ready_models) + " models ready" : "Gateway offline") : "Connecting"}</div>
             <button className="icon-button refresh-button" onClick={() => void refresh()} title="Refresh status" aria-label="Refresh status"><RefreshCw size={15} /></button>
           </div>
         </header>
@@ -350,40 +392,123 @@ function App() {
         {view === "chat" && <div className="chat-layout">
           <section className={`chat-scroll ${currentRun ? "has-result" : ""}`}>
             <div className="chat-content">
-              {!currentRun ? <div className="welcome-block">
+              {!currentRun && !running ? <div className="welcome-block">
                 <h1>What can we work on?</h1>
                 <div className="starter-prompts">
                   <button onClick={() => setPrompt("Research this topic and give me a concise, sourced explanation: ")}><Search size={15} /><span><strong>Research something</strong><small>Explore a question with sources</small></span><ArrowRight size={14} /></button>
                   <button onClick={() => setPrompt("Help me plan this project, break it into milestones and identify risks: ")}><Workflow size={15} /><span><strong>Plan a project</strong><small>Turn an idea into clear steps</small></span><ArrowRight size={14} /></button>
                   <button onClick={() => setPrompt("Review this code for correctness, maintainability and potential issues: ")}><Layers3 size={15} /><span><strong>Review some code</strong><small>Analyse implementation and trade-offs</small></span><ArrowRight size={14} /></button>
                 </div>
+              </div> : running ? <div className="run-pending" role="status" aria-live="polite">
+                <span className="pending-indicator" aria-hidden="true"><i /><i /><i /></span>
+                <div><strong>{groupMode ? "Models are responding" : "Working on your request"}</strong><small>{groupMode ? "Collecting independent model responses before synthesis." : "Preparing a response."}</small></div>
               </div> : <>
-                <div className="conversation-prompt"><div><span className="message-role">YOU</span><p>{currentRun.prompt}</p></div></div>
-                <RunPanel run={currentRun} />
+                <div className="conversation-prompt"><div><span className="message-role">YOU</span><p>{currentRun!.prompt}</p></div></div>
+                <RunPanel run={currentRun!} />
               </>}
             </div>
           </section>
 
           <div className="composer-dock">
-            <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void submitTask(); }}>
-              <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void submitTask(); } }} placeholder="Message..." rows={2} aria-label="Message" />
+            <form className={running ? "chat-composer is-running" : "chat-composer"} onSubmit={(event) => { event.preventDefault(); void submitTask(); }}>
+              <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void submitTask(); } }} placeholder={groupMode ? "Ask the room..." : "Message..."} rows={2} aria-label="Message" disabled={running} />
               <div className="composer-toolbar">
                 <div className="composer-tools">
-                  <button type="button" className="tool-pill disabled-tool" disabled title="File attachments are not connected to task runs yet"><Paperclip size={14} /><span>Attach</span></button>
+                  <div className="model-select-wrap">
+                                <button className={`model-select ${modelMenuOpen ? "is-open" : ""}`} onClick={() => setModelMenuOpen((value) => !value)} aria-expanded={modelMenuOpen} aria-haspopup="menu" aria-label="Choose routing strategy">
+                                  <span className="model-select-copy"><strong>{strategyLabel(strategy)}</strong><small>Model routing</small></span>
+                                  <ChevronDown size={14} />
+                                </button>
+                                {modelMenuOpen && <div className="model-menu" role="menu">
+                                  <div className="model-menu-heading">ROUTING STRATEGY</div>
+                                  {(["smart", "balanced", "fast"] as const).map((option) => <button key={option} className={strategy === option ? "selected" : ""} role="menuitemradio" aria-checked={strategy === option} onClick={() => { setStrategy(option); setModelMenuOpen(false); }}>
+                                    <span><strong>{strategyLabel(option)}</strong><small>{strategyDescription(option)}</small></span>
+                                    {strategy === option && <Check size={15} />}
+                                  </button>)}
+                                  <div className="model-menu-footer">{gatewayReady ? `${status?.gateway?.ready_models ?? 0} models ready through gateway` : "Gateway is not connected"}</div>
+                                </div>}
+                              </div>
+
+                  <button type="button" className={"tool-pill room-toggle " + (groupMode ? "tool-pill-active" : "")} aria-pressed={groupMode} onClick={() => {
+                    setGroupMode((value) => !value);
+                    setParticipantMenuOpen(false);
+                    setModelMenuOpen(false);
+                  }} title="Let two or three models compare their independent responses and synthesise a result"><Network size={14} /><span>Group chat</span></button>
+                  {groupMode && <>
+                    <div className="participant-menu-wrap" ref={participantMenuRef}>
+                      <button type="button" className={"tool-pill participant-toggle " + (participantMenuOpen ? "is-open" : "")} aria-expanded={participantMenuOpen} aria-haspopup="dialog" onClick={() => {
+                        setModelMenuOpen(false);
+                        setParticipantMenuOpen((value) => !value);
+                      }}>
+                        <Users size={14} />
+                        <span>{selectedModelIds.length ? selectedModelIds.length + " selected" : "Automatic"}</span>
+                        <ChevronDown size={12} />
+                      </button>
+                      {participantMenuOpen && <section className="participant-menu" role="dialog" aria-label="Choose group chat participants">
+                        <header className="participant-menu-head">
+                          <div><strong>Participants</strong><span>Choose two or three models, or let routing decide.</span></div>
+                          <button type="button" className="participant-auto" onClick={() => { setSelectedModelIds([]); setParticipantSearch(""); }}>Automatic</button>
+                        </header>
+                        <div className="participant-menu-summary">
+                          <span>{selectedModelIds.length ? selectedModelIds.length + " of 3 selected" : "Automatic · 2–3 models"}</span>
+                          <span>{modelCatalogLoading ? "Loading…" : availableModelCount + " available"}</span>
+                        </div>
+                        <label className="participant-search">
+                          <Search size={13} />
+                          <input value={participantSearch} onChange={(event) => setParticipantSearch(event.target.value)} placeholder="Find a model or provider..." aria-label="Find a group chat model" />
+                          {participantSearch && <button type="button" aria-label="Clear participant search" onClick={() => setParticipantSearch("")}><X size={12} /></button>}
+                        </label>
+                        <div className="participant-provider-list">
+                          {modelCatalogLoading ? <p className="participant-empty">Loading available models…</p>
+                            : filteredParticipantBuckets.length ? filteredParticipantBuckets.map(([provider, models]) => {
+                              const isExpanded = expandedParticipantProvider === provider || Boolean(participantSearch.trim());
+                              const providerSelected = models.filter((model) => selectedModelIds.includes(model.id)).length;
+                              return <section className={"participant-provider " + (isExpanded ? "is-expanded" : "")} key={provider}>
+                                <button type="button" className="participant-provider-trigger" aria-expanded={isExpanded} onClick={() => setExpandedParticipantProvider((current) => current === provider ? null : provider)}>
+                                  <ChevronRight size={13} />
+                                  <strong>{provider}</strong>
+                                  <small>{providerSelected ? providerSelected + " selected · " : ""}{models.length} available</small>
+                                </button>
+                                <div className="participant-model-reveal" aria-hidden={!isExpanded}>
+                                  <div className="participant-model-list">
+                                    {models.map((model) => {
+                                      const selected = selectedModelIds.includes(model.id);
+                                      const limitReached = selectedModelIds.length >= 3 && !selected;
+                                      return <button type="button" role="checkbox" aria-checked={selected} disabled={limitReached} className={"participant-model " + (selected ? "is-selected" : "")} key={model.id} onClick={() => {
+                                        setSelectedModelIds((current) => selected ? current.filter((id) => id !== model.id) : current.length < 3 ? [...current, model.id] : current);
+                                      }}>
+                                        <span className="participant-model-check">{selected && <Check size={11} />}</span>
+                                        <span className="participant-model-copy"><strong>{model.name}</strong><small>{model.model_id}</small></span>
+                                      </button>;
+                                    })}
+                                  </div>
+                                </div>
+                              </section>;
+                            }) : <p className="participant-empty">No available models match that search.</p>}
+                        </div>
+                        <footer className="participant-menu-footer">
+                          <span>{selectedModelIds.length === 1 ? "Select one more model to continue." : selectedModelIds.length ? "Pinned participants stay fixed for this run." : "Automatic picks distinct available models."}</span>
+                          <button type="button" onClick={() => { setParticipantMenuOpen(false); setParticipantSearch(""); }}>Done</button>
+                        </footer>
+                      </section>}
+                    </div>
+                    <select className="room-round-select" aria-label="Discussion rounds" value={discussionRounds} onChange={(event) => setDiscussionRounds(Number(event.target.value) as 1 | 2)}><option value={1}>1 round</option><option value={2}>2 rounds</option></select>
+                  </>}
+
                   <button type="button" className={`tool-pill ${searchRequested ? "tool-pill-active" : ""} ${!searchConfigured ? "tool-pill-unavailable" : ""}`} onClick={() => searchConfigured ? setSearchRequested((value) => !value) : goTo("settings")} title={searchConfigured ? "Ask the coordinator to use configured web search" : "Configure SearXNG in settings first"}><Globe2 size={14} /><span>Web search</span>{searchConfigured && <span className="tool-state-dot" />}</button>
-                  <label className={`tool-pill memory-pill ${includeMemory ? "tool-pill-active" : ""}`} title="Only reviewed memories approved for external model use are eligible"><Fingerprint size={14} /><span>Memory</span><input type="checkbox" checked={includeMemory} onChange={(event) => setIncludeMemory(event.target.checked)} /></label>
+                  {externalMemoryCount > 0 && <label className={includeMemory ? "tool-pill memory-pill tool-pill-active" : "tool-pill memory-pill"} title="Use reviewed memories you approved for external model use"><Fingerprint size={14} /><span>Memory</span><input type="checkbox" checked={includeMemory} onChange={(event) => setIncludeMemory(event.target.checked)} /></label>}
                 </div>
                 <div className="composer-submit-side">
-                  <div className="mode-select" role="group" aria-label="Run mode">
+                  {!groupMode && <div className="mode-select" role="group" aria-label="Run mode">
                     {(["quick", "normal", "deep"] as Mode[]).map((item) => <button type="button" key={item} className={mode === item ? "selected" : ""} onClick={() => setMode(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}
-                  </div>
-                  <button className="send-button" type="submit" disabled={!prompt.trim() || running} aria-label={running ? "Task running" : "Send message"}>
+                  </div>}
+                  <button className="send-button" type="submit" disabled={!prompt.trim() || running || (groupMode && selectedModelIds.length === 1)} aria-label={running ? "Task running" : groupMode ? "Send to model room" : "Send message"}>
                     {running ? <span className="spinner" /> : <Send size={15} />}
                   </button>
                 </div>
               </div>
             </form>
-            <div className="composer-disclaimer"><span>Ctrl + Enter to run</span></div>
+            <div className="composer-disclaimer"><span>{groupMode && selectedModelIds.length === 1 ? "Choose at least two models" : "Ctrl + Enter to run"}</span>{groupMode && selectedModelIds.length >= 2 && <span>{selectedParticipants.map((model) => model.name).join(" · ")}</span>}</div>
           </div>
         </div>}
 
@@ -402,7 +527,7 @@ function App() {
         </section></div>}
 
         {view === "models" && <div className="page-wrap"><section className="content-view">
-          <div className="page-heading"><div className="eyebrow">MODEL REGISTRY</div><h1>Model pool</h1><p>One catalogue across your connected gateways. FleedAI uses reported capabilities and provider metadata to route each worker.</p></div>
+          <div className="page-heading"><div className="eyebrow">MODEL REGISTRY</div><h1>Model pool</h1><p>One catalogue across your connected gateways. Code uses reported capabilities and provider metadata to route each worker.</p></div>
           <div className="model-pool-stats">
             <div className="stat-card"><span>Discovered</span><strong>{modelCatalog.length}</strong><small>Across all gateways</small></div>
             <div className="stat-card"><span>Available</span><strong>{availableModelCount}</strong><small>Reported ready by gateways</small></div>
@@ -484,21 +609,6 @@ function RecentRun({ run, pinned, onOpen, onPin }: { run: RunResult; pinned: boo
   </li>;
 }
 
-function SidebarAccordion({ icon, title, expanded, onToggle, collapsed, badge, children }: { icon: ReactNode; title: string; expanded: boolean; onToggle: () => void; collapsed: boolean; badge?: string; children: ReactNode }) {
-  return <div className="sidebar-accordion">
-    <button className="sidebar-accordion-trigger" onClick={onToggle} aria-expanded={expanded} title={title}>
-      <span className="sidebar-accordion-icon">{icon}</span>
-      {!collapsed && <><span className="sidebar-accordion-title">{title}</span>{badge && <span className="sidebar-count">{badge}</span>}<ChevronRight className={`accordion-chevron ${expanded ? "is-open" : ""}`} size={13} /></>}
-    </button>
-    {!collapsed && <div className={`accordion-content ${expanded ? "is-open" : ""}`}><div className="accordion-content-inner">{children}</div></div>}
-  </div>;
-}
-
-function SidebarLeaf({ label, detail, active, muted, onClick }: { label: string; detail?: string; active?: boolean; muted?: boolean; onClick?: () => void }) {
-  return <button className={`sidebar-leaf ${active ? "active" : ""} ${muted ? "muted" : ""}`} onClick={onClick} disabled={muted}><span>{label}</span>{detail && <small>{detail}</small>}</button>;
-}
-
-
 function formatContext(value: number) {
   if (value >= 1_000_000) return (value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1) + "M";
   if (value >= 1024) return Math.round(value / 1024) + "K";
@@ -532,10 +642,26 @@ function renderableMarkdown(value: string) {
 }
 
 function RunPanel({ run }: { run: RunResult }) {
-  return <section className="run-panel"><div className="run-panel-head"><div><div className="eyebrow">TASK RESULT · {run.mode.toUpperCase()}</div><h2>{run.status === "completed" ? "Completed" : "Task needs attention"}</h2></div><span className={`status-tag ${run.status}`}>{run.status}</span></div>
-    {run.answer ? <div className="answer-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{renderableMarkdown(run.answer)}</ReactMarkdown></div> : <p className="run-error">{run.error || "No response was returned."}</p>}
-    {run.events?.length > 0 && <div className="event-strip">{run.events.map((event, index) => <span key={`${event.stage}-${index}`}><CheckCircle2 size={12} />{event.stage}</span>)}</div>}
-    {run.worker_results?.length > 0 && <div className="run-workers"><h3>Worker contributions</h3>{run.worker_results.map((worker, index) => <details key={`${worker.worker}-${index}`}><summary><span className="worker-dot" /><strong>{worker.worker}</strong><span>{worker.model || "Routed model"}</span><ChevronDown size={13} /></summary><p>{worker.output}</p></details>)}</div>}
+  return <section className="run-panel"><div className="run-panel-head"><div><div className="eyebrow">{run.mode === "group" ? "MODEL ROOM · COLLABORATIVE RESULT" : `TASK RESULT · ${run.mode.toUpperCase()}`}</div><h2>{run.status === "completed" ? "Completed" : "Task needs attention"}</h2></div><span className={`status-tag ${run.status}`}>{run.status}</span></div>
+    {run.mode === "group" && run.worker_results?.length > 0 && <section className="room-transcript" aria-label="Group chat transcript">
+      <div className="room-transcript-heading">
+        <div><div className="eyebrow">GROUP CHAT</div><h3>Conversation</h3></div>
+        <span>{new Set(run.worker_results.map((worker) => worker.worker)).size} participants · {run.worker_results.some((worker) => worker.round === 2) ? "2 rounds" : "1 round"}</span>
+      </div>
+      {run.worker_results.map((worker, index) => <article className="room-message" key={worker.worker + "-" + (worker.round || index) + "-" + index}>
+        <header className="room-message-head">
+          <div><span className="room-round-label">{worker.round === 2 ? "FOLLOW-UP" : "FIRST RESPONSE"}</span><strong>{worker.worker}</strong></div>
+          <span className="room-model-label">{[worker.provider, worker.model].filter(Boolean).join(" · ")}</span>
+        </header>
+        <div className="room-message-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{renderableMarkdown(worker.output || "")}</ReactMarkdown></div>
+      </article>)}
+    </section>}
+    {run.mode !== "group" && (run.answer
+      ? <div className="answer-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{renderableMarkdown(run.answer)}</ReactMarkdown></div>
+      : <p className="run-error">{run.error || "No response was returned."}</p>)}
+    {run.mode === "group" && run.answer && <section className="run-synthesis"><div className="eyebrow">SYNTHESIS</div><h3>Combined answer</h3><div className="answer-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{renderableMarkdown(run.answer)}</ReactMarkdown></div></section>}
+    {run.events?.length > 0 && run.mode !== "group" && <div className="event-strip">{run.events.map((event, index) => <span key={`${event.stage}-${index}`}><CheckCircle2 size={12} />{event.stage}</span>)}</div>}
+    {run.mode !== "group" && run.worker_results?.length > 0 && <div className="run-workers"><h3>{run.mode === "group" ? "Room discussion" : "Worker contributions"}</h3>{run.worker_results.map((worker, index) => <details key={`${worker.worker}-${index}`}><summary><span className="worker-dot" /><strong>{worker.worker}</strong><span>{worker.model || "Routed model"}</span><ChevronDown size={13} /></summary><p>{worker.output}</p></details>)}</div>}
     {run.sources?.length > 0 && <div className="run-sources"><h3>Sources</h3>{run.sources.map((source, index) => <a key={`${source.url}-${index}`} href={source.url} target="_blank" rel="noreferrer"><Globe2 size={12} />{source.title}<ArrowDown size={11} /></a>)}</div>}
     {run.critique && <details className="critic-details"><summary>Critic review <ChevronDown size={13} /></summary><p>{run.critique}</p></details>}
   </section>;

@@ -25,8 +25,8 @@ from .importer import (
     read_chatgpt_zip,
 )
 from .models import Conversation, ImportBatch, MemoryItem, Message, TaskRun
-from .orchestration import run_task
-from .schemas import MemoryReviewRequest, RunRequest
+from .orchestration import run_group_chat, run_task
+from .schemas import GroupChatRequest, MemoryReviewRequest, RunRequest
 from .search import search_web
 
 
@@ -39,7 +39,7 @@ async def lifespan(_: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(title="FleedAI API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="pergus API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -71,7 +71,7 @@ def _run_json(run: TaskRun) -> dict[str, Any]:
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "fleedai-api"}
+    return {"status": "ok", "service": "pergus-api"}
 
 
 @app.get("/api/status")
@@ -80,7 +80,7 @@ async def status() -> dict[str, Any]:
         registry = await get_model_registry()
     except GatewayError as error:
         return {
-            "app": "FleedAI",
+            "app": "Code",
             "database": "connected",
             "gateway": {
                 "configured": True,
@@ -97,7 +97,7 @@ async def status() -> dict[str, Any]:
     reachable = any(item["reachable"] for item in gateways)
     errors = [f'{item["name"]}: {item["error"]}' for item in gateways if item.get("error")]
     return {
-        "app": "FleedAI",
+        "app": "Code",
         "database": "connected",
         "gateway": {
             "configured": registry["configured"],
@@ -180,6 +180,57 @@ async def create_run(payload: RunRequest, session: AsyncSession = Depends(get_se
     await session.commit()
     await session.refresh(run)
     return _run_json(run)
+
+
+@app.post("/api/group-chat")
+async def create_group_chat(
+    payload: GroupChatRequest, session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    approved_memory: list[dict[str, str]] = []
+    if payload.include_memory:
+        rows = (await session.execute(
+            select(MemoryItem).where(MemoryItem.status == "approved", MemoryItem.external_allowed.is_(True))
+        )).scalars().all()
+        terms = set(re.findall(r"[a-z0-9]{3,}", payload.prompt.casefold()))
+        scored = []
+        for item in rows:
+            item_terms = set(re.findall(r"[a-z0-9]{3,}", f"{item.title} {item.content}".casefold()))
+            overlap = len(terms & item_terms)
+            if overlap:
+                scored.append((overlap, item))
+        scored.sort(key=lambda entry: entry[0], reverse=True)
+        approved_memory = [{"title": item.title, "content": item.content} for _, item in scored[:8]]
+
+    run = TaskRun(prompt=payload.prompt, mode="group", model_strategy=payload.model_strategy, status="running", included_memory_count=len(approved_memory))
+    session.add(run)
+    await session.commit()
+    try:
+        result = await run_group_chat(
+            prompt=payload.prompt,
+            strategy=payload.model_strategy,
+            discussion_rounds=payload.discussion_rounds,
+            approved_memory=approved_memory,
+            model_ids=payload.model_ids,
+            use_web_search=payload.use_web_search,
+        )
+        run.plan = result.get("plan", [])
+        run.worker_results = result.get("worker_results", [])
+        run.events = result.get("events", [])
+        run.sources = result.get("sources", [])
+        run.critique = result.get("critique", "")
+        run.answer = result.get("answer", "")
+        run.status = "completed"
+    except (GatewayNotConfigured, GatewayError) as error:
+        run.status = "failed"
+        run.error = str(error)
+    except Exception as error:
+        run.status = "failed"
+        run.error = f"Group chat failed: {str(error)[:500]}"
+    run.finished_at = datetime.now(timezone.utc)
+    await session.commit()
+    await session.refresh(run)
+    return _run_json(run)
+
 
 
 @app.get("/api/runs")

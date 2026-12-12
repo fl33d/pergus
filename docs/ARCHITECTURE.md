@@ -1,8 +1,8 @@
-# FleedAI architecture
+# pergus architecture
 
 ## Product boundary
 
-FleedAI is the orchestration platform. Model providers and gateways are replaceable inference backends; no single model vendor is the application brain.
+pergus is the orchestration platform. Model providers and gateways are replaceable inference backends; no single model vendor is the application brain.
 
 Browser -> React UI -> FastAPI
                          |
@@ -63,7 +63,7 @@ The registry normalises fields when the upstream catalogue supplies them:
 - Reliability, speed and intelligence scores
 - Rate-limit and pricing metadata when published by the endpoint
 
-Missing metadata remains unknown. FleedAI does not invent benchmark scores, context lengths, pricing or quota allowances. Registry results are cached briefly to avoid querying every gateway for every worker request.
+Missing metadata remains unknown. pergus does not invent benchmark scores, context lengths, pricing or quota allowances. Registry results are cached briefly to avoid querying every gateway for every worker request.
 
 ## Routing and fallback
 
@@ -76,9 +76,9 @@ Strategy ranking uses only reported metrics and renormalises weights when some m
 | Smart | Intelligence, then reliability |
 | Reliable | Reliability first |
 
-Required capabilities can be used as eligibility filters. Parallel workers receive distinct model routes, preferring distinct upstream providers when that identity is available; if a gateway does not expose upstream provider metadata, FleedAI still chooses distinct model IDs.
+Required capabilities can be used as eligibility filters. Parallel workers receive distinct model routes, preferring distinct upstream providers when that identity is available; if a gateway does not expose upstream provider metadata, pergus still chooses distinct model IDs.
 
-When FreeLLMAPI is the only configured connection, FleedAI preserves its native auto-prefixed strategy aliases so its internal chain ranking and provider quota handling remain active. With multiple gateways, FleedAI ranks models from the combined catalogue and routes to the selected gateway/model pair.
+When FreeLLMAPI is the only configured connection, pergus preserves its native auto-prefixed strategy aliases so its internal chain ranking and provider quota handling remain active. With multiple gateways, pergus ranks models from the combined catalogue and routes to the selected gateway/model pair.
 
 Automatic routes have a bounded fallback count (FLEEDAI_GATEWAY_FALLBACK_ATTEMPTS, default 3, maximum 8). Retryable failures include rate limits and temporary upstream/service errors. Explicit model pins do not silently change models unless the caller explicitly enables a fallback strategy.
 

@@ -426,3 +426,9 @@ kbd { display: inline-flex; min-height: 18px; align-items: center; padding: 1px 
 .gateway-settings-row > span:nth-child(2) { flex: 1; color: var(--text); font-size: 10px; }
 .gateway-settings-row small { max-width: 55%; overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 
+
+
+/* Model room + operational introspection */
+.room-toggle { border-color: var(--line); }
+.room-toggle.tool-pill-active { color: var(--strong); background: #f0f0f0; border-color: #cfcfcf; }
+.room-round-select { min-height: 27px; padding: 0 7px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 9px; }

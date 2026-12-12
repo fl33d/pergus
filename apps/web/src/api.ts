@@ -19,7 +19,7 @@ export type RunResult = {
   error: string;
   critique?: string;
   plan: Array<{ role: string; task: string; search_queries?: string[] }>;
-  worker_results: Array<{ worker: string; assignment: string; output: string; model?: string; sources?: Array<{ title: string; url: string; content?: string }> }>;
+  worker_results: Array<{ worker: string; assignment: string; output: string; model?: string; provider?: string; gateway?: string; gateway_id?: string; round?: number; status?: string; sources?: Array<{ title: string; url: string; content?: string }> }>;
   events: Array<{ stage: string; status: string; detail: string; model?: string }>;
   sources: Array<{ title: string; url: string; content?: string }>;
   included_memory_count: number;
@@ -80,6 +80,8 @@ export const api = {
   runs: () => request<{ data: RunResult[] }>("/api/runs"),
   memories: (status = "pending") => request<{ data: MemoryItem[] }>(`/api/memories?status_filter=${status}`),
   imports: () => request<{ data: Array<any> }>("/api/imports"),
+  groupChat: (payload: { prompt: string; model_strategy: string; include_memory: boolean; discussion_rounds: number; model_ids: string[]; use_web_search: boolean }) =>
+    request<RunResult>("/api/group-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
   run: (payload: { prompt: string; mode: string; model_strategy: string; include_memory: boolean }) =>
     request<RunResult>("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
   reviewMemory: (id: string, approved: boolean, externalAllowed: boolean) =>

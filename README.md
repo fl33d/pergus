@@ -1,8 +1,10 @@
-# FleedAI
+# pergus
 
-**A private, local-first multi-model AI platform.** One interface; multiple independent workers; one controlled orchestration layer.
+**An AI-powered software development workspace.** One interface; multiple independent workers; one controlled orchestration layer.
 
-FleedAI is designed to plan a task, assign separate pieces of work to suitable models, compare their contributions, optionally critique the result, and synthesise a final answer. It does not send your whole conversation archive to every model.
+pergus is designed to plan a task, assign separate pieces of work to suitable models, compare their contributions, optionally critique the result, and synthesise a final answer. It does not send your whole conversation archive to every model.
+
+> **Rebrand note:** pergus was previously developed as FleedAI / Code. The product name, interface branding and metadata now use **pergus** (the AI coding product within the fleed ecosystem). Internal identifiers that would orphan existing data — the Docker Compose project and volume names, database defaults, and the API package name — intentionally keep their existing values until a planned data migration. History and attribution are preserved.
 
 ## Current build status
 
@@ -36,7 +38,7 @@ React UI ── /api ──► FastAPI (127.0.0.1:8000)
              synthesiser
                 │
                 ▼
-       FleedAI model registry and router
+       pergus model registry and router
                 │
        ┌────────┼──────────┐
        ▼        ▼          ▼
@@ -49,9 +51,9 @@ React UI ── /api ──► FastAPI (127.0.0.1:8000)
 **Responsibilities are separate:**
 
 - **Gateways** expose model catalogues and inference endpoints. FreeLLMAPI and OpenRouter are supported examples; either can aggregate many upstream model providers.
-- **FleedAI** owns the combined registry, capability filtering, strategy ranking, worker diversity, bounded fallback, task planning, critique, synthesis and memory approval rules.
+- **pergus** owns the combined registry, capability filtering, strategy ranking, worker diversity, bounded fallback, task planning, critique, synthesis and memory approval rules.
 
-FleedAI is not centred on any model provider. It currently connects to multiple OpenAI-compatible gateway endpoints. That describes the API protocol, not a dependency on OpenAI as a service. Native Anthropic or Gemini API adapters are separate future integrations; those providers can also be reached through a compatible gateway.
+pergus is not centred on any model provider. It currently connects to multiple OpenAI-compatible gateway endpoints. That describes the API protocol, not a dependency on OpenAI as a service. Native Anthropic or Gemini API adapters are separate future integrations; those providers can also be reached through a compatible gateway.
 
 ## Local prerequisites
 
@@ -64,13 +66,13 @@ No need to change system Python or install a model locally for the first run. Th
 
 ## First setup
 
-The public source repository is [fl33d/fleedai](https://github.com/fl33d/fleedai). Clone it into your preferred workspace:
+The public source repository is [fl33d/pergus](https://github.com/fl33d/pergus). Clone it into your preferred workspace:
 
 ~~~fish
 mkdir -p ~/Roadmap
 cd ~/Roadmap
-git clone https://github.com/fl33d/fleedai.git FleedAI
-cd FleedAI
+git clone https://github.com/fl33d/pergus.git pergus
+cd pergus
 ~~~
 
 Create the private data directories and environment file:
@@ -116,7 +118,7 @@ Open **http://localhost:3000**. API health is available at **http://localhost:80
 
 ## Connect model gateways
 
-FleedAI can keep multiple OpenAI-compatible gateway connections active at the same time. The model registry combines their catalogues and gives each model a stable qualified ID in the form \`gateway_id::model_id\`, so identical model IDs from different gateways do not collide.
+pergus can keep multiple OpenAI-compatible gateway connections active at the same time. The model registry combines their catalogues and gives each model a stable qualified ID in the form \`gateway_id::model_id\`, so identical model IDs from different gateways do not collide.
 
 The legacy single-gateway variables remain supported:
 
@@ -157,25 +159,25 @@ Only configure providers and accounts you are eligible to use under their curren
 
 The API discovers each enabled gateway's \`/models\` endpoint, normalises provider, context length and reported capabilities (such as vision and tool calling), and records supplied reliability/speed/intelligence metrics when available. Missing metrics are left unknown rather than invented. The router ranks eligible models by the selected strategy, assigns distinct models/providers to parallel workers where metadata permits, and tries a bounded number of alternatives after retryable provider errors such as rate limits or temporary outages.
 
-When FreeLLMAPI is the only configured gateway, FleedAI preserves its native \`auto:fast\`, \`auto:balanced\` and \`auto:smart\` routing so its own upstream quotas and chain scores remain in control. When multiple gateways are configured, FleedAI can choose directly from the combined model pool.
+When FreeLLMAPI is the only configured gateway, pergus preserves its native \`auto:fast\`, \`auto:balanced\` and \`auto:smart\` routing so its own upstream quotas and chain scores remain in control. When multiple gateways are configured, pergus can choose directly from the combined model pool.
 
 **Availability is not a quota guarantee.** A model listed as ready may still return 429, become unavailable, or have a shared provider limit. Fallback attempts are bounded and do not bypass provider limits.
 
-FreeLLMAPI can remain on its own Compose stack. The included FleedAI Compose file attaches its API to the external \`fleedai-gateway\` network. Attach the FreeLLMAPI service to that same network and give it the network alias \`freellmapi\`; keep its published port bound to localhost. Do not expose the gateway to the LAN or internet just to connect the containers.
+FreeLLMAPI can remain on its own Compose stack. The included pergus Compose file attaches its API to the external \`fleedai-gateway\` network. Attach the FreeLLMAPI service to that same network and give it the network alias \`freellmapi\`; keep its published port bound to localhost. Do not expose the gateway to the LAN or internet just to connect the containers.
 
 This release supports OpenAI-compatible chat-completion and model-list endpoints. Native provider APIs with different protocols will need dedicated adapters; they are not silently treated as OpenAI-compatible.
 
 ## Search
 
-If you already have SearXNG running on the host, set `FLEEDAI_SEARXNG_URL` in `.env` to its host-reachable base URL (for example `http://host.docker.internal:8080`) and recreate the API container. FleedAI checks the SearXNG JSON search endpoint. If search is not configured, research workers will work only from the assigned task and model knowledge; the UI will show search as disconnected.
+If you already have SearXNG running on the host, set `FLEEDAI_SEARXNG_URL` in `.env` to its host-reachable base URL (for example `http://host.docker.internal:8080`) and recreate the API container. pergus checks the SearXNG JSON search endpoint. If search is not configured, research workers will work only from the assigned task and model knowledge; the UI will show search as disconnected.
 
 ## Import your ChatGPT export
 
 When the export email arrives:
 
-1. Open FleedAI at `http://localhost:3000`.
+1. Open pergus at `http://localhost:3000`.
 2. Go to **Memory** and choose the ChatGPT ZIP export.
-3. FleedAI saves the unchanged ZIP under `private/import/exports/`, indexes text conversations into PostgreSQL, and creates candidate memories for review.
+3. pergus saves the unchanged ZIP under `private/import/exports/`, indexes text conversations into PostgreSQL, and creates candidate memories for review.
 4. Review each candidate. **Approve locally** keeps it on this machine. **Approve for model use** permits it to be sent to external models only when you also switch on “Include approved memory” for a task.
 
 The importer does not call an AI provider. It does not send the archive, conversations, or pending memory candidates out of the machine. It omits assistant messages marked as internal analysis and tool-directed messages when those markers are present in the export. A ZIP already imported is detected by SHA-256 and won't be duplicated.
@@ -202,7 +204,7 @@ A remote model provider receives the prompt and any explicitly included memory t
 - **Normal:** a coordinator plans distinct subtasks, up to two workers run in parallel, and a synthesiser combines their outputs.
 - **Deep:** up to three workers, one bounded critic pass, then a final synthesis. It does not loop indefinitely.
 
-Worker roles are separate model calls with task-specific context. FleedAI does not intentionally forward the entire chat history or raw export to each worker. By default it uses different gateway routing strategies per role, but those strategies may still select the same underlying provider model. Pin exact, distinct model IDs in `.env` when you need guaranteed model diversity. The current first build does not yet have live run streaming, persistent chat transcripts, project isolation, or resumable graph checkpoints; these are later milestones.
+Worker roles are separate model calls with task-specific context. pergus does not intentionally forward the entire chat history or raw export to each worker. By default it uses different gateway routing strategies per role, but those strategies may still select the same underlying provider model. Pin exact, distinct model IDs in `.env` when you need guaranteed model diversity. The current first build does not yet have live run streaming, persistent chat transcripts, project isolation, or resumable graph checkpoints; these are later milestones.
 
 ## Development
 
@@ -223,7 +225,7 @@ Set `VITE_API_BASE_URL=http://localhost:8000` in `apps/web/.env.local` when usin
 
 ## GitHub and domains
 
-The public source repository is **[fl33d/fleedai](https://github.com/fl33d/fleedai)**. The local working copy is \`~/Roadmap/FleedAI\`, with \`main\` tracking \`origin/main\`.
+The public source repository is **[fl33d/pergus](https://github.com/fl33d/pergus)**. The local working copy is \`~/Roadmap/FleedAI\`, with \`main\` tracking \`origin/main\`.
 
 Development changes should be made on feature branches, tested, reviewed and merged through pull requests. Never commit \`.env\`, \`private/\`, provider keys, exports, database dumps or local backups.
 
