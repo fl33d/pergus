@@ -10,6 +10,29 @@ class RunRequest(BaseModel):
     include_memory: bool = False
 
 
+class RunUpdateRequest(BaseModel):
+    pinned: bool | None = None
+    archived: bool | None = None
+    folder: str | None = Field(default=None, max_length=120)
+
+    @field_validator("folder")
+    @classmethod
+    def strip_folder(cls, value: str | None) -> str | None:
+        return value.strip() if isinstance(value, str) else value
+
+
+class FolderRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Folder name cannot be empty.")
+        return cleaned
+
+
 class MemoryReviewRequest(BaseModel):
     approved: bool
     external_allowed: bool = False

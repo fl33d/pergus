@@ -293,7 +293,7 @@ async def complete(
     connections = [item for item in _connections() if item.enabled and item.configured]
     if not connections:
         raise GatewayNotConfigured(
-            "Connect at least one enabled gateway in FLEEDAI_GATEWAYS_JSON or configure the legacy gateway settings."
+            "Connect at least one enabled gateway in PERGUS_GATEWAYS_JSON or configure the legacy gateway settings."
         )
 
     candidates: list[tuple[GatewayConnection, str, dict[str, Any] | None]] = []

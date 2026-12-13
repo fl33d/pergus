@@ -1,0 +1,157 @@
+/* Pergus design tokens — dual Dark/Light neutral hierarchy.
+   Imported first from main.tsx so every later stylesheet resolves
+   the same custom properties. Keep values here only.
+   NOTE: the light override block intentionally comes FIRST. Its
+   `:root[data-theme="light"]` selector outranks `:root`, so cascade
+   order does not matter in the browser; keeping dark values last
+   means simple token readers (verify-theme.py contrast checks)
+   still resolve the dark ramp. */
+
+/* Light theme ramp (activated by [data-theme="light"] on <html>) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f4f4f6;
+  --surface: #f8f8fa;
+  --surface-hover: #eceef2;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(0, 0, 0, 0.10);
+  --text: #141518;
+  --strong: #141518;
+  --muted: #4b4f56;
+  --quiet: #686e78;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --accent: #1a73e8;
+  --accent-hover: #1557b0;
+  --accent-ink: #ffffff;
+  --accent-surface: #eceef2;
+  --success: #1e8e3e;
+  --danger: #d93025;
+  --danger-surface: #fce8e6;
+  --bg-canvas: #f4f4f6;
+  --bg-chrome: #f4f4f6;
+  --bg-rail: #f4f4f6;
+  --bg-surface: #f8f8fa;
+  --bg-sheet: #ffffff;
+  --bg-surface-hover: #eceef2;
+  --bg-surface-elevated: #ffffff;
+  --bg-code: #f6f7f9;
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border-default: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text-primary: #141518;
+  --text-secondary: #4b4f56;
+  --text-muted: #686e78;
+  --text-disabled: #a0a5ae;
+  --accent-on: #ffffff;
+  --accent-tonal: rgba(26, 115, 232, 0.10);
+  --status-success: #1e8e3e;
+  --status-error: #d93025;
+  --status-running: #1a73e8;
+  --diff-add-bg: rgba(30, 142, 62, 0.10);
+  --diff-del-bg: rgba(217, 48, 37, 0.10);
+  --halftone-dot: rgba(0, 0, 0, 0.06);
+  --specular-edge: rgba(255, 255, 255, 0.85);
+}
+
+/* Dark theme ramp (default) */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Canvas & surfaces */
+  --canvas: #131314;
+  --surface: #202124;
+  --surface-hover: #282a2c;
+
+  /* Frosted glass — chrome that floats over the canvas (top bar, composer,
+     menus, dialog). Solid-alpha fallbacks keep text readable everywhere. */
+  --glass: rgba(28, 29, 31, 0.65);
+  --glass-strong: rgba(28, 29, 31, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-blur: blur(24px) saturate(160%);
+  --glass-blur-soft: blur(24px) saturate(160%);
+
+  /* Text */
+  --text: #e4e6e9;
+  --strong: #e4e6e9;
+  --muted: #b4b8bf;
+  --quiet: #84888e;
+
+  /* Lines — hairlines only, no elevation shadows anywhere */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+
+  /* Accent — soft Google blue for active states/links/text; the lighter
+     pill blue with dark ink is reserved for the primary send action. */
+  --accent: #a8c7fa;
+  --accent-hover: #c2d7fc;
+  --accent-ink: #062e6f;
+  --accent-surface: #2a2c30;
+
+  /* States — status dots/badges only */
+  --success: #81c995;
+  --danger: #f28b82;
+  --danger-surface: #3a2320;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
+  --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Geometry */
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  /* Shadows — intentionally none; separation comes from borders/surfaces */
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Roboto Mono", "SF Mono", ui-monospace, Menlo, monospace;
+
+  /* Material 3 token aliases (spec names map onto the values above) */
+  --bg-canvas: #131314;
+  --bg-chrome: #131314;
+  --bg-rail: #131314;
+  --bg-surface: #202124;
+  --bg-sheet: #191a1d;
+  --bg-surface-hover: #282a2c;
+  --bg-surface-elevated: #2e3034;
+  --bg-code: #0d0e10;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #e4e6e9;
+  --text-secondary: #b4b8bf;
+  --text-muted: #9aa0a6;
+  --text-disabled: #5e6063;
+  --accent-on: #062e6f;
+  --accent-tonal: rgba(168, 199, 250, 0.14);
+  --status-success: #81c995;
+  --status-error: #f28b82;
+  --status-running: #a8c7fa;
+  --diff-add-bg: rgba(129, 201, 149, 0.12);
+  --diff-del-bg: rgba(242, 139, 130, 0.12);
+  --halftone-dot: rgba(255, 255, 255, 0.05);
+  --specular-edge: rgba(255, 255, 255, 0.06);
+  --duration-fast: 150ms;
+}
+
+html, body, #root {
+  height: 100%;
+  background-color: var(--bg-chrome);
+  color: var(--text-primary);
+}
+
+@keyframes halftoneDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(8px, -6px, 0) scale(1.02); opacity: 1; }
+}
+

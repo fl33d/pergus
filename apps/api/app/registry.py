@@ -28,7 +28,7 @@ class GatewayConnection:
 
 
 _ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
-_ENV_PATTERN = re.compile(r"^FLEEDAI_[A-Z0-9_]+$")
+_ENV_PATTERN = re.compile(r"^(FLEEDAI|PERGUS)_[A-Z0-9_]+$")
 _SAFE_STATIC_HEADERS = {"http-referer", "x-title", "user-agent"}
 _UNSAFE_PARAMETER_NAMES = {"key", "api_key", "token", "secret", "password", "authorization"}
 
@@ -41,7 +41,7 @@ def load_gateway_connections(
 ) -> list[GatewayConnection]:
     """Load named OpenAI-compatible connections without embedding credentials in JSON.
 
-    If FLEEDAI_GATEWAYS_JSON is empty, the original single-gateway settings remain
+    If PERGUS_GATEWAYS_JSON is empty, the original single-gateway settings remain
     supported so existing installations keep working unchanged.
     """
     env = os.environ if environ is None else environ
@@ -58,7 +58,7 @@ def load_gateway_connections(
                 base_url=base_url,
                 api_key=(legacy_api_key or "").strip(),
                 configured=configured,
-                error="" if configured else "Set FLEEDAI_GATEWAY_API_KEY to enable this gateway.",
+                error="" if configured else "Set PERGUS_GATEWAY_API_KEY to enable this gateway.",
                 # Preserve FreeLLMAPI's ready-only discovery behaviour in legacy mode.
                 models_params={"execution_status": "ready"},
             )
@@ -67,12 +67,12 @@ def load_gateway_connections(
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as error:
-        raise GatewayConfigurationError(f"FLEEDAI_GATEWAYS_JSON is not valid JSON: {error.msg}") from error
+        raise GatewayConfigurationError(f"PERGUS_GATEWAYS_JSON is not valid JSON: {error.msg}") from error
 
     if isinstance(payload, dict):
         payload = payload.get("gateways")
     if not isinstance(payload, list):
-        raise GatewayConfigurationError("FLEEDAI_GATEWAYS_JSON must be a JSON array or an object containing a gateways array.")
+        raise GatewayConfigurationError("PERGUS_GATEWAYS_JSON must be a JSON array or an object containing a gateways array.")
 
     connections: list[GatewayConnection] = []
     seen_ids: set[str] = set()
@@ -105,7 +105,7 @@ def load_gateway_connections(
             api_key_env = str(api_key_env).strip()
             if not _ENV_PATTERN.fullmatch(api_key_env):
                 raise GatewayConfigurationError(
-                    f"Gateway '{gateway_id}' api_key_env must reference a FLEEDAI_-prefixed environment variable."
+                    f"Gateway '{gateway_id}' api_key_env must reference a PERGUS_-prefixed environment variable."
                 )
             api_key = str(env.get(api_key_env, "")).strip()
             configured = bool(api_key)

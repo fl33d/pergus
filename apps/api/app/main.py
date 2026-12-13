@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,9 +24,9 @@ from .importer import (
     memory_title,
     read_chatgpt_zip,
 )
-from .models import Conversation, ImportBatch, MemoryItem, Message, TaskRun
+from .models import Conversation, Folder, ImportBatch, MemoryItem, Message, TaskRun
 from .orchestration import run_group_chat, run_task
-from .schemas import GroupChatRequest, MemoryReviewRequest, RunRequest
+from .schemas import FolderRequest, GroupChatRequest, MemoryReviewRequest, RunRequest, RunUpdateRequest
 from .search import search_web
 
 
@@ -44,7 +44,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 
@@ -64,9 +64,37 @@ def _run_json(run: TaskRun) -> dict[str, Any]:
         "answer": run.answer,
         "error": run.error,
         "included_memory_count": run.included_memory_count,
+        "pinned": bool(run.pinned),
+        "archived": bool(run.archived),
+        "folder": run.folder or "",
         "created_at": run.created_at.isoformat() if run.created_at else None,
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
     }
+
+
+def _folder_json(folder: Folder, run_count: int = 0) -> dict[str, Any]:
+    return {
+        "id": folder.id,
+        "name": folder.name,
+        "run_count": run_count,
+        "created_at": folder.created_at.isoformat() if folder.created_at else None,
+    }
+
+
+async def _find_folder(session: AsyncSession, name: str) -> Folder | None:
+    return (await session.execute(
+        select(Folder).where(func.lower(Folder.name) == name.casefold())
+    )).scalars().first()
+
+
+async def _ensure_folder(session: AsyncSession, name: str) -> Folder:
+    existing = await _find_folder(session, name)
+    if existing:
+        return existing
+    folder = Folder(name=name)
+    session.add(folder)
+    await session.flush()
+    return folder
 
 
 @app.get("/health")
@@ -234,8 +262,17 @@ async def create_group_chat(
 
 
 @app.get("/api/runs")
-async def list_runs(session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
-    rows = (await session.execute(select(TaskRun).order_by(desc(TaskRun.created_at)).limit(20))).scalars().all()
+async def list_runs(
+    archived: bool = False, limit: int = 100, session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    bounded_limit = max(1, min(limit, 200))
+    statement = (
+        select(TaskRun)
+        .where(TaskRun.archived.is_(archived))
+        .order_by(desc(TaskRun.pinned), desc(TaskRun.created_at))
+        .limit(bounded_limit)
+    )
+    rows = (await session.execute(statement)).scalars().all()
     return {"data": [_run_json(row) for row in rows]}
 
 
@@ -245,6 +282,88 @@ async def get_run(run_id: str, session: AsyncSession = Depends(get_session)) -> 
     if not row:
         raise HTTPException(status_code=404, detail="Run not found")
     return _run_json(row)
+
+
+@app.patch("/api/runs/{run_id}")
+async def update_run(
+    run_id: str, payload: RunUpdateRequest, session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    row = await session.get(TaskRun, run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found")
+    if payload.pinned is not None:
+        row.pinned = payload.pinned
+    if payload.archived is not None:
+        row.archived = payload.archived
+    if payload.folder is not None:
+        row.folder = (await _ensure_folder(session, payload.folder)).name if payload.folder else ""
+    await session.commit()
+    await session.refresh(row)
+    return _run_json(row)
+
+
+@app.delete("/api/runs/{run_id}")
+async def delete_run(run_id: str, session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    row = await session.get(TaskRun, run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found")
+    await session.delete(row)
+    await session.commit()
+    return {"id": run_id, "deleted": True}
+
+
+@app.get("/api/folders")
+async def list_folders(session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    folders = (await session.execute(select(Folder).order_by(Folder.name))).scalars().all()
+    counts = dict((await session.execute(
+        select(TaskRun.folder, func.count(TaskRun.id)).group_by(TaskRun.folder)
+    )).all())
+    return {"data": [_folder_json(folder, counts.get(folder.name, 0)) for folder in folders]}
+
+
+@app.post("/api/folders")
+async def create_folder(payload: FolderRequest, session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    if await _find_folder(session, payload.name):
+        raise HTTPException(status_code=409, detail="A folder with that name already exists")
+    folder = Folder(name=payload.name)
+    session.add(folder)
+    await session.commit()
+    await session.refresh(folder)
+    return _folder_json(folder)
+
+
+@app.patch("/api/folders/{folder_id}")
+async def rename_folder(
+    folder_id: str, payload: FolderRequest, session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    folder = await session.get(Folder, folder_id)
+    if not folder:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    clash = await _find_folder(session, payload.name)
+    if clash and clash.id != folder.id:
+        raise HTTPException(status_code=409, detail="A folder with that name already exists")
+    previous = folder.name
+    folder.name = payload.name
+    if previous != payload.name:
+        await session.execute(update(TaskRun).where(TaskRun.folder == previous).values(folder=payload.name))
+    await session.commit()
+    await session.refresh(folder)
+    count = (await session.execute(
+        select(func.count(TaskRun.id)).where(TaskRun.folder == folder.name)
+    )).scalar_one()
+    return _folder_json(folder, count)
+
+
+@app.delete("/api/folders/{folder_id}")
+async def delete_folder(folder_id: str, session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    folder = await session.get(Folder, folder_id)
+    if not folder:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    await session.execute(update(TaskRun).where(TaskRun.folder == folder.name).values(folder=""))
+    name = folder.name
+    await session.delete(folder)
+    await session.commit()
+    return {"id": folder_id, "name": name, "deleted": True}
 
 
 @app.get("/api/memories")
