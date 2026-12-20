@@ -143,7 +143,8 @@ To configure multiple gateways, set \`FLEEDAI_GATEWAYS_JSON\` in the root \`.env
     "base_url": "http://freellmapi:3001/v1",
     "api_key_env": "FLEEDAI_GATEWAY_API_KEY",
     "enabled": true,
-    "models_params": {"execution_status": "ready"}
+    "models_params": {"execution_status": "ready"},
+    "pricing_mode": "free"
   },
   {
     "id": "openrouter",
@@ -165,7 +166,7 @@ FLEEDAI_GATEWAY_FALLBACK_ATTEMPTS=3
 
 Only configure providers and accounts you are eligible to use under their current terms. Keep \`.env\` mode 600 and never put credentials in the JSON, frontend, source files or Git.
 
-The API discovers each enabled gateway's \`/models\` endpoint, normalises provider, context length and reported capabilities (such as vision and tool calling), and records supplied reliability/speed/intelligence metrics when available. Missing metrics are left unknown rather than invented. The router ranks eligible models by the selected strategy, assigns distinct models/providers to parallel workers where metadata permits, and tries a bounded number of alternatives after retryable provider errors such as rate limits or temporary outages.
+The API discovers each enabled gateway's \`/models\` endpoint, normalises provider, context length and reported capabilities (such as vision and tool calling), and records supplied reliability/speed/intelligence metrics when available. Missing metrics are left unknown rather than invented. Model pricing is classified as **free**, **paid** or **unknown**. A gateway can explicitly declare its catalogue pricing mode (`pricing_mode`); the legacy FreeLLMAPI connection is recognised as a free-tier aggregator. Otherwise, Pergus uses complete zero-priced input/output metadata for the Free label, marks non-zero prices as paid, and leaves missing or partial pricing unknown. An explicit per-model price takes precedence over the gateway default. The Models view includes a Free filter for confirmed zero-cost and declared free-tier models. This label does not guarantee availability, quota, or eligibility. The router ranks eligible models by the selected strategy, assigns distinct models/providers to parallel workers where metadata permits, and tries a bounded number of alternatives after retryable provider errors such as rate limits or temporary outages.
 
 When FreeLLMAPI is the only configured gateway, pergus preserves its native \`auto:fast\`, \`auto:balanced\` and \`auto:smart\` routing so its own upstream quotas and chain scores remain in control. When multiple gateways are configured, pergus can choose directly from the combined model pool.
 
