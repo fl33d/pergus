@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import uuid
 from contextlib import asynccontextmanager
@@ -10,6 +11,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from sqlalchemy import desc, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +27,7 @@ from .importer import (
     read_chatgpt_zip,
 )
 from .models import Conversation, Folder, ImportBatch, MemoryItem, Message, TaskRun
-from .orchestration import run_group_chat, run_task
+from .orchestration import run_group_chat, run_task, stream_task
 from .schemas import FolderRequest, GroupChatRequest, MemoryReviewRequest, RunRequest, RunUpdateRequest
 from .search import search_web
 
@@ -108,7 +110,7 @@ async def status() -> dict[str, Any]:
         registry = await get_model_registry()
     except GatewayError as error:
         return {
-            "app": "Code",
+            "app": "Pergus",
             "database": "connected",
             "gateway": {
                 "configured": True,
@@ -125,7 +127,7 @@ async def status() -> dict[str, Any]:
     reachable = any(item["reachable"] for item in gateways)
     errors = [f'{item["name"]}: {item["error"]}' for item in gateways if item.get("error")]
     return {
-        "app": "Code",
+        "app": "Pergus",
         "database": "connected",
         "gateway": {
             "configured": registry["configured"],
@@ -157,23 +159,28 @@ async def gateways() -> dict[str, Any]:
         raise HTTPException(status_code=502, detail=str(error)) from error
 
 
+async def _select_approved_memory(session: AsyncSession, prompt: str) -> list[dict[str, str]]:
+    statement = (
+        select(MemoryItem)
+        .where(MemoryItem.status == "approved", MemoryItem.external_allowed.is_(True))
+        .order_by(desc(MemoryItem.created_at))
+        .limit(250)
+    )
+    memory_rows = (await session.execute(statement)).scalars().all()
+    query_terms = set(re.findall(r"[a-z0-9]{3,}", prompt.casefold()))
+    scored: list[tuple[int, MemoryItem]] = []
+    for item in memory_rows:
+        terms = set(re.findall(r"[a-z0-9]{3,}", f"{item.title} {item.content}".casefold()))
+        overlap = len(query_terms & terms)
+        if overlap:
+            scored.append((overlap, item))
+    scored.sort(key=lambda row: row[0], reverse=True)
+    return [{"title": item.title, "content": item.content} for _, item in scored[:8]]
+
+
 @app.post("/api/runs")
 async def create_run(payload: RunRequest, session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
-    approved_memory: list[dict[str, str]] = []
-    if payload.include_memory:
-        statement = select(MemoryItem).where(
-            MemoryItem.status == "approved", MemoryItem.external_allowed.is_(True)
-        )
-        memory_rows = (await session.execute(statement)).scalars().all()
-        query_terms = set(re.findall(r"[a-z0-9]{3,}", payload.prompt.casefold()))
-        scored: list[tuple[int, MemoryItem]] = []
-        for item in memory_rows:
-            terms = set(re.findall(r"[a-z0-9]{3,}", f"{item.title} {item.content}".casefold()))
-            overlap = len(query_terms & terms)
-            if overlap:
-                scored.append((overlap, item))
-        scored.sort(key=lambda row: row[0], reverse=True)
-        approved_memory = [{"title": item.title, "content": item.content} for _, item in scored[:8]]
+    approved_memory = await _select_approved_memory(session, payload.prompt) if payload.include_memory else []
 
     run = TaskRun(
         prompt=payload.prompt,
@@ -210,24 +217,69 @@ async def create_run(payload: RunRequest, session: AsyncSession = Depends(get_se
     return _run_json(run)
 
 
+@app.post("/api/runs/stream")
+async def stream_run(payload: RunRequest, session: AsyncSession = Depends(get_session)) -> StreamingResponse:
+    approved_memory = await _select_approved_memory(session, payload.prompt) if payload.include_memory else []
+    run = TaskRun(
+        prompt=payload.prompt,
+        mode=payload.mode,
+        model_strategy=payload.model_strategy,
+        status="running",
+        included_memory_count=len(approved_memory),
+    )
+    session.add(run)
+    await session.commit()
+    await session.refresh(run)
+
+    async def event_stream():
+        def sse(event: str, data: dict[str, Any]) -> str:
+            return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+        final_state: dict[str, Any] = {}
+        try:
+            async for stage, state in stream_task(
+                prompt=payload.prompt,
+                mode=payload.mode,
+                strategy=payload.model_strategy,
+                approved_memory=approved_memory,
+            ):
+                final_state = state
+                yield sse("stage", {
+                    "run_id": run.id,
+                    "stage": stage,
+                    "plan": state.get("plan", []),
+                    "worker_results": state.get("worker_results", []),
+                    "events": state.get("events", []),
+                    "sources": state.get("sources", []),
+                    "critique": state.get("critique", ""),
+                    "answer": state.get("answer", ""),
+                })
+            run.plan = final_state.get("plan", [])
+            run.worker_results = final_state.get("worker_results", [])
+            run.events = final_state.get("events", [])
+            run.sources = final_state.get("sources", [])
+            run.critique = final_state.get("critique", "")
+            run.answer = final_state.get("answer", "")
+            run.status = "completed"
+        except (GatewayNotConfigured, GatewayError) as error:
+            run.status = "failed"
+            run.error = str(error)
+        except Exception as error:
+            run.status = "failed"
+            run.error = f"Run failed: {str(error)[:500]}"
+        run.finished_at = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(run)
+        yield sse("complete", _run_json(run))
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 @app.post("/api/group-chat")
 async def create_group_chat(
     payload: GroupChatRequest, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
-    approved_memory: list[dict[str, str]] = []
-    if payload.include_memory:
-        rows = (await session.execute(
-            select(MemoryItem).where(MemoryItem.status == "approved", MemoryItem.external_allowed.is_(True))
-        )).scalars().all()
-        terms = set(re.findall(r"[a-z0-9]{3,}", payload.prompt.casefold()))
-        scored = []
-        for item in rows:
-            item_terms = set(re.findall(r"[a-z0-9]{3,}", f"{item.title} {item.content}".casefold()))
-            overlap = len(terms & item_terms)
-            if overlap:
-                scored.append((overlap, item))
-        scored.sort(key=lambda entry: entry[0], reverse=True)
-        approved_memory = [{"title": item.title, "content": item.content} for _, item in scored[:8]]
+    approved_memory = await _select_approved_memory(session, payload.prompt) if payload.include_memory else []
 
     run = TaskRun(prompt=payload.prompt, mode="group", model_strategy=payload.model_strategy, status="running", included_memory_count=len(approved_memory))
     session.add(run)
@@ -258,7 +310,6 @@ async def create_group_chat(
     await session.commit()
     await session.refresh(run)
     return _run_json(run)
-
 
 
 @app.get("/api/runs")

@@ -813,7 +813,26 @@ function App() {
     try {
       const result = groupMode
         ? await api.groupChat({ prompt: taskPrompt, model_strategy: strategy, include_memory: includeMemory, discussion_rounds: discussionRounds, model_ids: selectedModelIds, use_web_search: searchRequested && searchConfigured }, controller.signal)
-        : await api.run({ prompt: taskPrompt, mode, model_strategy: strategy, include_memory: includeMemory }, controller.signal);
+        : await api.streamRun(
+            { prompt: taskPrompt, mode, model_strategy: strategy, include_memory: includeMemory },
+            (partial) => {
+              setCurrentRun({
+                id: (partial as any).run_id || "streaming",
+                prompt: taskPrompt,
+                mode,
+                status: "running",
+                answer: partial.answer || "",
+                error: "",
+                critique: partial.critique || "",
+                plan: partial.plan || [],
+                worker_results: partial.worker_results || [],
+                events: partial.events || [],
+                sources: partial.sources || [],
+                included_memory_count: 0,
+              });
+            },
+            controller.signal,
+          );
       freshResultRef.current = true;
       setCurrentRun(result);
       setPrompt("");

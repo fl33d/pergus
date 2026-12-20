@@ -129,6 +129,46 @@ export const api = {
     request<RunResult>("/api/group-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal }),
   run: (payload: { prompt: string; mode: string; model_strategy: string; include_memory: boolean }, signal?: AbortSignal) =>
     request<RunResult>("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal }),
+  streamRun: async (
+    payload: { prompt: string; mode: string; model_strategy: string; include_memory: boolean },
+    onStage: (partial: Partial<RunResult> & { stage?: string }) => void,
+    signal?: AbortSignal,
+  ): Promise<RunResult> => {
+    const response = await fetch(`${API_BASE}/api/runs/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    if (!response.ok || !response.body) {
+      return api.run(payload, signal);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalRun: RunResult | null = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop() ?? "";
+      for (const block of blocks) {
+        let ev = "message";
+        let dataLine = "";
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) ev = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLine += line.slice(5).trim();
+        }
+        if (!dataLine) continue;
+        const parsed = JSON.parse(dataLine);
+        if (ev === "stage") onStage(parsed);
+        else if (ev === "complete") finalRun = parsed as RunResult;
+      }
+    }
+    if (!finalRun) throw new Error("Stream ended before completion");
+    return finalRun;
+  },
   reviewMemory: (id: string, approved: boolean, externalAllowed: boolean) =>
     request<any>(`/api/memories/${id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approved, external_allowed: externalAllowed }) }),
   importChatGPT: (file: File) => {
