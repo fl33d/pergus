@@ -69,6 +69,7 @@ export type ModelCard = {
   intelligence_score?: number;
   limits?: Record<string, unknown> | string | number;
   pricing?: Record<string, unknown> | string | number;
+  pricing_status?: "free" | "paid" | "unknown";
 };
 
 export type GatewayStatus = {
