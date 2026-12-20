@@ -80,6 +80,7 @@ export type GatewayStatus = {
   configured: boolean;
   reachable: boolean;
   model_count: number;
+  pricing_mode?: "free" | "paid" | "unknown";
   error: string;
 };
 
