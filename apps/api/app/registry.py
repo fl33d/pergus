@@ -26,6 +26,7 @@ class GatewayConnection:
     timeout_seconds: float = 20.0
     models_params: dict[str, Any] = field(default_factory=dict)
     headers: dict[str, str] = field(default_factory=dict)
+    pricing_mode: str = "unknown"
 
 
 _ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
@@ -118,6 +119,7 @@ def load_gateway_connections(
                 error="" if configured else "Set PERGUS_GATEWAY_API_KEY to enable this gateway.",
                 # Preserve FreeLLMAPI's ready-only discovery behaviour in legacy mode.
                 models_params={"execution_status": "ready"},
+                pricing_mode="free" if urlsplit(base_url).hostname == "freellmapi" else "unknown",
             )
         ]
 
@@ -173,6 +175,9 @@ def load_gateway_connections(
             error = ""
 
         enabled = bool(item.get("enabled", True))
+        pricing_mode = str(item.get("pricing_mode", "unknown")).strip().lower()
+        if pricing_mode not in {"free", "paid", "unknown"}:
+            raise GatewayConfigurationError(f"Gateway '{gateway_id}' pricing_mode must be free, paid, or unknown.")
         params = item.get("models_params") or {}
         headers = item.get("headers") or {}
         if not isinstance(params, dict):
@@ -207,6 +212,7 @@ def load_gateway_connections(
                 timeout_seconds=timeout_seconds,
                 models_params=dict(params),
                 headers=dict(headers),
+                pricing_mode=pricing_mode,
             )
         )
 
@@ -315,7 +321,7 @@ def normalise_model(connection: GatewayConnection, raw: dict[str, Any], index: i
     pricing = raw.get("pricing")
     if pricing is None:
         pricing = metadata.get("pricing")
-    record["pricing_status"] = classify_pricing_status(pricing)
+    record["pricing_status"] = classify_pricing_status(pricing) if pricing is not None else connection.pricing_mode
     if isinstance(limits, (dict, str, int, float)):
         record["limits"] = limits
     if isinstance(pricing, (dict, str, int, float)) and not isinstance(pricing, bool):
