@@ -2,6 +2,7 @@ import pytest
 
 from app.registry import (
     GatewayConfigurationError,
+    classify_pricing_status,
     load_gateway_connections,
     normalise_model,
     rank_models,
@@ -183,3 +184,41 @@ def test_ranker_can_require_minimum_context_and_normalises_fraction_scores():
 
     all_ranked = rank_models(models, strategy="balanced")
     assert {item["id"] for item in all_ranked} == {"short-context", "long-context", "unknown-context"}
+
+
+@pytest.mark.parametrize(
+    ("pricing", "expected"),
+    [
+        ({"prompt": "0", "completion": "0"}, "free"),
+        ({"input": 0, "output": 0}, "free"),
+        ({"prompt": "0", "completion": "0", "image": "0.01"}, "paid"),
+        ({"prompt": "0", "completion": "0.000001"}, "paid"),
+        ({"prompt": "0"}, "unknown"),
+        ({}, "unknown"),
+        (None, "unknown"),
+        ({"prompt": "unknown", "completion": "0"}, "unknown"),
+    ],
+)
+def test_pricing_status_never_guesses_missing_or_partial_prices(pricing, expected):
+    assert classify_pricing_status(pricing) == expected
+
+
+def test_model_normalisation_includes_pricing_status():
+    connection = load_gateway_connections(
+        '[{"id":"local","base_url":"http://localhost:3001/v1"}]',
+        "",
+        "",
+        environ={},
+    )[0]
+
+    model = normalise_model(
+        connection,
+        {
+            "id": "free-chat-model",
+            "pricing": {"prompt": "0", "completion": "0"},
+        },
+        0,
+    )
+
+    assert model is not None
+    assert model["pricing_status"] == "free"
