@@ -3261,96 +3261,127 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 .sidebar-profile-button { margin-top: auto; }
 .sidebar-profile-collapsed { margin-top: auto; }
 
-/* ===== LoginHome: Lineae-style entry homepage =====
-   Near-black canvas, lavender accent, tight typography, CTA to enter.
-   Renders as a modal over the app shell (mounted underneath, inert until
-   entered). */
+/* ===== LoginHome: hamood.uk-style award entry page =====
+   Full-screen black canvas, lavender-grey accent, AvantGarde wordmark,
+   grid backdrop, ambient glows, spring entrance, tactile press. */
 .login-home {
   position: fixed;
   inset: 0;
   z-index: 200;
+  background: #09090b;
+  color: #f7f7f8;
+  font-family: "AvantGarde", "Century Gothic", "Questrial", "Plus Jakarta Sans", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
   display: grid;
   place-items: center;
-  background: #09090b;
-  color: #e4e6e9;
-  font-family: var(--font-ui);
-  animation: pergus-fade-in 0.2s var(--ease-fluid) both;
+  overflow-x: clip;
+  animation: login-in 0.8s var(--ease-spring) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-home { animation: none; }
+}
+.login-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.19;
+  background-image: linear-gradient(to right, rgba(255,255,255,0.065) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.032) 1px, transparent 1px);
+  background-size: 89px 100%, 100% 88px;
+  mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+}
+.login-ambient {
+  position: fixed;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.055;
+  pointer-events: none;
+  aspect-ratio: 1;
+}
+.login-ambient-one {
+  left: -25vw;
+  top: 8vh;
+  width: 42vw;
+  max-width: 620px;
+  background: #a7abc2;
+}
+.login-ambient-two {
+  right: -24vw;
+  bottom: -8vh;
+  width: 42vw;
+  max-width: 620px;
+  background: #d4d4dc;
 }
 .login-inner {
-  width: min(520px, 92vw);
-  padding: 32px 24px;
+  position: relative;
+  z-index: 10;
+  width: min(100%, 1120px);
+  padding: 0 24px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 24px;
 }
-.login-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.login-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #a7abc2;
-  color: #09090b;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.login-brand strong {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: #e4e6e9;
-}
-.login-heading {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: #e4e6e9;
+.login-wordmark {
   margin: 0;
+  font-family: "AvantGarde", "Century Gothic", "Questrial", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(52px, 8.1vw, 112px);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.085em;
+  color: #f8f8fb;
+  text-align: center;
 }
 .login-copy {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #9aa0a6;
-  max-width: 420px;
+  max-width: 510px;
+  color: #c5c5cc;
+  font-size: clamp(15px, 1.18vw, 16px);
+  font-weight: 400;
+  letter-spacing: -0.018em;
   margin: 0;
+  text-align: center;
+  line-height: 1.88;
 }
 .login-cta {
-  width: 100%;
-  min-height: 44px;
-  border-radius: 12px;
-  background: #a7abc2;
-  color: #09090b;
-  border: 0;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 19px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  color: #111115;
+  background: #f2f2f4;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   cursor: pointer;
-  transition: background 0.15s var(--ease-snappy), transform 0.1s;
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
+  transition: transform 0.32s var(--ease-spring), background 0.25s ease, box-shadow 0.32s ease;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.18), inset 0 1px rgba(255, 255, 255, 0.9);
 }
-.login-cta:hover { background: #b9bbcd; }
-.login-cta:active { transform: scale(0.97); }
-.login-hint {
-  font-size: 11.5px;
-  color: #686e78;
-  margin-top: 8px;
+.login-cta:hover {
+  background: #fff;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.25), inset 0 1px rgba(255, 255, 255, 0.95);
+  transform: translateY(-2px);
 }
-@media (prefers-reduced-motion: reduce) {
-  .login-home { animation: none; }
+.login-cta:active:not(:disabled) {
+  transform: scale(0.97);
 }
-@media (max-width: 480px) {
-  .login-brand strong { font-size: 22px; }
-  .login-heading { font-size: 17px; }
-  .login-copy { font-size: 13px; max-width: 100%; }
+.login-cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+@keyframes login-in {
+  from { opacity: 0; transform: scale(0.95) translateY(25px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@media (max-width: 680px) {
+  .login-home { font-size: 15px; }
+  .login-wordmark { font-size: clamp(45px, 11.8vw, 76px); }
+  .login-copy { font-size: 14px; max-width: 340px; }
+  .login-cta { min-height: 49px; padding-inline: 17px; font-size: 12px; }
 }
