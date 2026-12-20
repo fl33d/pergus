@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Chat as ChatIcon, History as HistoryIcon, Memory as MemoryIcon, Models as ModelsIcon, Settings as SettingsIcon, SidebarToggle, Plus as PlusIcon, QuickSearch as QuickSearchIcon, SmartRouting as SmartRoutingIcon, GroupChat as GroupChatIcon, WebSearch as WebSearchIcon, Mic as MicIcon, ArrowUp as ArrowUpIcon, ArrowDown as ArrowDownIcon, StopSquare as StopSquareIcon, Copy as CopyIcon, Check as CheckIcon, Chevron as ChevronIcon, Refresh as RefreshIcon, StatusCompleted, StatusFailed, StatusIdle, StatusRunning, ArchiveIcon, FileUpIcon, BookOpenIcon, MenuIcon, PinIcon, FolderIcon, FolderPlusIcon, TrashIcon, SendIcon, ShieldCheckIcon, XIcon, ChevronRightIcon, ArrowRightIcon, ArrowUpRightIcon, Gear as GearIcon, Sun as SunIcon, Sliders as SlidersIcon } from "./components/Icons";
 import { BrandIcon } from "./components/BrandIcons";
-import { LoginHome } from "./components/LoginHome";
+import { Homepage } from "./components/Homepage";
 import { Command } from "cmdk";
 import { api, type Folder as FolderRecord, type MemoryItem, type ModelCard, type RunResult, type StatusInfo } from "./api";
 
@@ -1213,7 +1213,7 @@ function App() {
             </form>
   );
 
-  if (!entered) return <LoginHome onEnter={enterApp} />;
+  if (!entered) return <Homepage onEnter={enterApp} />;
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "sidebar-is-collapsed" : ""} ${prefs.codeWrap ? "code-wrap-on" : ""}`}>
