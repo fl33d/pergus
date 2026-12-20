@@ -4,6 +4,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 from urllib.parse import urlsplit
 
@@ -31,6 +32,62 @@ _ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 _ENV_PATTERN = re.compile(r"^(FLEEDAI|PERGUS)_[A-Z0-9_]+$")
 _SAFE_STATIC_HEADERS = {"http-referer", "x-title", "user-agent"}
 _UNSAFE_PARAMETER_NAMES = {"key", "api_key", "token", "secret", "password", "authorization"}
+_PRICE_FIELDS = {
+    "prompt", "completion", "input", "output", "request", "image", "image_output",
+    "audio", "input_audio", "output_audio", "video", "web_search",
+    "input_cache_read", "input_cache_write", "cache_read", "cache_write",
+}
+
+
+def classify_pricing_status(pricing: Any) -> str:
+    """Classify price only when the gateway reports enough explicit pricing data.
+
+    A model is free only when a complete input/output price pair is present and
+    every reported cost field is zero. Missing or partial pricing stays unknown.
+    """
+    if isinstance(pricing, bool) or pricing is None:
+        return "unknown"
+
+    if isinstance(pricing, (int, float, str)):
+        value = _parse_price(pricing)
+        if value is None:
+            return "unknown"
+        return "free" if value == 0 else "paid"
+
+    if not isinstance(pricing, dict):
+        return "unknown"
+
+    parsed: dict[str, Decimal] = {}
+    for key, value in pricing.items():
+        field_name = str(key).casefold()
+        if field_name not in _PRICE_FIELDS:
+            continue
+        amount = _parse_price(value)
+        if amount is None:
+            return "unknown"
+        parsed[field_name] = amount
+
+    if any(value > 0 for value in parsed.values()):
+        return "paid"
+
+    has_prompt_pair = "prompt" in parsed and "completion" in parsed
+    has_input_output_pair = "input" in parsed and "output" in parsed
+    return "free" if has_prompt_pair or has_input_output_pair else "unknown"
+
+
+def _parse_price(value: Any) -> Decimal | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    raw = str(value).strip()
+    if raw.startswith("$"):
+        raw = raw[1:].strip()
+    try:
+        amount = Decimal(raw)
+    except (InvalidOperation, ValueError):
+        return None
+    if not amount.is_finite() or amount < 0:
+        return None
+    return amount
 
 
 def load_gateway_connections(
@@ -255,10 +312,13 @@ def normalise_model(connection: GatewayConnection, raw: dict[str, Any], index: i
     record.update(scores)
 
     limits = raw.get("limits", metadata.get("limits"))
-    pricing = raw.get("pricing", metadata.get("pricing"))
+    pricing = raw.get("pricing")
+    if pricing is None:
+        pricing = metadata.get("pricing")
+    record["pricing_status"] = classify_pricing_status(pricing)
     if isinstance(limits, (dict, str, int, float)):
         record["limits"] = limits
-    if isinstance(pricing, (dict, str, int, float)):
+    if isinstance(pricing, (dict, str, int, float)) and not isinstance(pricing, bool):
         record["pricing"] = pricing
     description = raw.get("description")
     if isinstance(description, str) and description.strip():
