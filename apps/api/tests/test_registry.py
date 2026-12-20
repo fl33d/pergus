@@ -197,6 +197,8 @@ def test_ranker_can_require_minimum_context_and_normalises_fraction_scores():
         ({}, "unknown"),
         (None, "unknown"),
         ({"prompt": "unknown", "completion": "0"}, "unknown"),
+        (0, "unknown"),
+        (0.01, "paid"),
     ],
 )
 def test_pricing_status_never_guesses_missing_or_partial_prices(pricing, expected):
