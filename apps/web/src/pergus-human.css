@@ -3260,3 +3260,97 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 .sidebar-recents { flex: 0 1 auto; }
 .sidebar-profile-button { margin-top: auto; }
 .sidebar-profile-collapsed { margin-top: auto; }
+
+/* ===== LoginHome: Lineae-style entry homepage =====
+   Near-black canvas, lavender accent, tight typography, CTA to enter.
+   Renders as a modal over the app shell (mounted underneath, inert until
+   entered). */
+.login-home {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #09090b;
+  color: #e4e6e9;
+  font-family: var(--font-ui);
+  animation: pergus-fade-in 0.2s var(--ease-fluid) both;
+}
+.login-inner {
+  width: min(520px, 92vw);
+  padding: 32px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.login-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #a7abc2;
+  color: #09090b;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.login-brand strong {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #e4e6e9;
+}
+.login-heading {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #e4e6e9;
+  margin: 0;
+}
+.login-copy {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #9aa0a6;
+  max-width: 420px;
+  margin: 0;
+}
+.login-cta {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #a7abc2;
+  color: #09090b;
+  border: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background 0.15s var(--ease-snappy), transform 0.1s;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
+}
+.login-cta:hover { background: #b9bbcd; }
+.login-cta:active { transform: scale(0.97); }
+.login-hint {
+  font-size: 11.5px;
+  color: #686e78;
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-home { animation: none; }
+}
+@media (max-width: 480px) {
+  .login-brand strong { font-size: 22px; }
+  .login-heading { font-size: 17px; }
+  .login-copy { font-size: 13px; max-width: 100%; }
+}

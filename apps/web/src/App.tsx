@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Chat as ChatIcon, History as HistoryIcon, Memory as MemoryIcon, Models as ModelsIcon, Settings as SettingsIcon, SidebarToggle, Plus as PlusIcon, QuickSearch as QuickSearchIcon, SmartRouting as SmartRoutingIcon, GroupChat as GroupChatIcon, WebSearch as WebSearchIcon, Mic as MicIcon, ArrowUp as ArrowUpIcon, ArrowDown as ArrowDownIcon, StopSquare as StopSquareIcon, Copy as CopyIcon, Check as CheckIcon, Chevron as ChevronIcon, Refresh as RefreshIcon, StatusCompleted, StatusFailed, StatusIdle, StatusRunning, ArchiveIcon, FileUpIcon, BookOpenIcon, MenuIcon, PinIcon, FolderIcon, FolderPlusIcon, TrashIcon, SendIcon, ShieldCheckIcon, XIcon, ChevronRightIcon, ArrowRightIcon, ArrowUpRightIcon, Gear as GearIcon, Sun as SunIcon, Sliders as SlidersIcon } from "./components/Icons";
 import { BrandIcon } from "./components/BrandIcons";
+import { LoginHome } from "./components/LoginHome";
 import { Command } from "cmdk";
 import { api, type Folder as FolderRecord, type MemoryItem, type ModelCard, type RunResult, type StatusInfo } from "./api";
 
@@ -212,6 +213,8 @@ function App() {
   const [systemLight, setSystemLight] = useState(() => window.matchMedia("(prefers-color-scheme: light)").matches);
   const effectiveTheme: "dark" | "light" = themePref === "system" ? (systemLight ? "light" : "dark") : themePref;
   const [displayName, setDisplayName] = useState(() => { try { return window.localStorage.getItem("pergus-display-name") || "hamood"; } catch { return "hamood"; } });
+  const [entered, setEntered] = useState(() => { try { return window.localStorage.getItem("pergus-entered") === "1"; } catch { return false; } });
+  const enterApp = () => { try { window.localStorage.setItem("pergus-entered", "1"); } catch { /* localStorage optional. */ } setEntered(true); };
   useEffect(() => { try { window.localStorage.setItem("pergus-display-name", displayName); } catch { /* Display name is optional. */ } }, [displayName]);
   const shownName = displayName.trim() || "hamood";
   const avatarLetter = shownName.charAt(0).toUpperCase();
@@ -1209,6 +1212,8 @@ function App() {
               </div>
             </form>
   );
+
+  if (!entered) return <LoginHome onEnter={enterApp} />;
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "sidebar-is-collapsed" : ""} ${prefs.codeWrap ? "code-wrap-on" : ""}`}>
