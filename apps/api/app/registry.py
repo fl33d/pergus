@@ -52,7 +52,7 @@ def classify_pricing_status(pricing: Any) -> str:
         value = _parse_price(pricing)
         if value is None:
             return "unknown"
-        return "free" if value == 0 else "paid"
+        return "paid" if value > 0 else "unknown"
 
     if not isinstance(pricing, dict):
         return "unknown"
