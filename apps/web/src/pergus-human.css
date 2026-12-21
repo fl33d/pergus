@@ -3313,7 +3313,12 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 }
 .home-brand-mark { width: 26px; height: 26px; display: grid; place-items: center; }
 .home-brand-mark svg { width: 16px; height: 16px; fill: #a7abc2; stroke: #a7abc2; }
-.home-brand-word { letter-spacing: -0.075em; }
+.home-brand-word {
+  font-family: "Montaga", Georgia, serif;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
 .home-nav-actions { display: flex; gap: 22px; align-items: center; }
 .home-link {
   font-size: 12px;
@@ -3335,11 +3340,11 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 .hero-inner { max-width: 640px; }
 .hero-title {
   margin: 0 0 14px;
-  font-family: "AvantGarde", "Century Gothic", "Questrial", "Plus Jakarta Sans", sans-serif;
-  font-size: clamp(48px, 8vw, 112px);
-  font-weight: 300;
-  line-height: 1.02;
-  letter-spacing: -0.085em;
+  font-family: "Montaga", Georgia, serif;
+  font-size: clamp(56px, 10vw, 128px);
+  font-weight: 400;
+  line-height: 1.0;
+  letter-spacing: -0.04em;
   color: #f8f8fb;
 }
 .hero-title-weak {

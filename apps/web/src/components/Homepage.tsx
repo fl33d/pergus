@@ -14,11 +14,11 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     e.preventDefault();
     setError("");
     if (!email.includes("@")) {
-      setError("Enter a valid email address.");
+      setError("That email looks wrong.");
       return;
     }
     if (password.length < 8) {
-      setError("Password needs at least 8 characters.");
+      setError("Password needs 8+ characters.");
       return;
     }
     setSubmitting(true);
@@ -28,11 +28,13 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
       window.localStorage.setItem("pergus-entered", "1");
       onEnter();
     } catch {
-      setError("Could not save session. Try again.");
+      setError("Session didn't save. Try again.");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const isLogin = mode === "login";
 
   return (
     <main className="homepage" id="homepage">
@@ -49,17 +51,14 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
 
       <section className="hero">
         <div className="hero-inner">
-          <h1 className="hero-title">
-            pergus<br />
-            <span className="hero-title-weak">your engineering council</span>
-          </h1>
+          <h1 className="hero-title">pergus</h1>
           <p className="hero-copy">
-            run parallel model rounds, keep every transcript on this machine.
-            nothing leaves unless you send it.
+            Open a room. Run the same prompt across models at once. Every
+            transcript stays on this machine. Nothing leaves unless you send it.
           </p>
           <div className="hero-actions">
-            <button type="button" className="home-cta home-cta-primary" onClick={() => setMode("login")}>
-              enter pergus <span aria-hidden="true">→</span>
+            <button type="button" className="home-cta" onClick={() => setMode("login")}>
+              start a room <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -67,10 +66,10 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
 
       <section className="login-panel">
         <div className="login-card">
-          <h2 className="login-title">{mode === "login" ? "sign in" : "create account"}</h2>
+          <h2 className="login-title">{isLogin ? "sign in" : "create account"}</h2>
           <p className="login-sub">
-            {mode === "login"
-              ? "already have an council? sign in to continue."
+            {isLogin
+              ? "already have an account? sign in to continue."
               : "new here? create an account to start."}
           </p>
           <form onSubmit={handleSubmit} noValidate>
@@ -89,7 +88,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
             <input
               type="password"
               name="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              autoComplete={isLogin ? "current-password" : "new-password"}
               required
               minLength={8}
               value={password}
@@ -97,7 +96,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               className="field-input"
               placeholder="••••••••"
             />
-            {mode === "signup" && (
+            {!isLogin && (
               <label className="field-label">
                 <input
                   type="checkbox"
@@ -105,7 +104,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
                   required
                   className="field-checkbox"
                 />
-                i agree to the terms and privacy notice
+                i agree to the terms
               </label>
             )}
             {error && <p className="field-error" role="alert">{error}</p>}
@@ -114,18 +113,16 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               className="field-submit"
               disabled={submitting}
             >
-              {submitting ? "entering…" : mode === "login" ? "sign in" : "create account"}
+              {submitting ? "entering…" : isLogin ? "sign in" : "create account"}
             </button>
             <p className="login-switch">
-              {mode === "login"
-                ? "don't have an council? "
-                : "already have an council? "}
+              {isLogin ? "don't have an account? " : "already have an account? "}
               <button
                 type="button"
                 className="home-link-inline"
-                onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}
+                onClick={() => { setMode(isLogin ? "signup" : "login"); setError(""); }}
               >
-                {mode === "login" ? "create account" : "sign in"}
+                {isLogin ? "create account" : "sign in"}
               </button>
             </p>
           </form>
