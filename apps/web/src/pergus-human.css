@@ -3347,13 +3347,6 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
   letter-spacing: -0.04em;
   color: #f8f8fb;
 }
-.hero-title-weak {
-  display: block;
-  font-size: 0.55em;
-  font-weight: 400;
-  color: #a7abc2;
-  margin-top: 6px;
-}
 .hero-copy {
   max-width: 480px;
   margin: 0 auto 26px;
