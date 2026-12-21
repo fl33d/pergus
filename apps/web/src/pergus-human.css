@@ -3262,11 +3262,11 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 .sidebar-profile-collapsed { margin-top: auto; }
 
 /* ===== Homepage: studio launchpad — serene, minimal =====
-   Ground: #131314 ink, canvas #191a1d, paper #f5f5f7, accent #a7abc2 ≤10% chroma.
-   Montaga logo font. Spring curve cubic-bezier(.32,.72,0,1). :active scale(0.97).
-   Frosted glass only on floating chrome. Reduced-motion honored.
-   No em dashes. Zero green/teal/neon AI-slop. No box/divider spam.
-   Typography and negative space carry the page. */
+   Ground: #131314 ink, canvas #191a1d with dot-grid backdrop, paper #f5f5f7.
+   Accent #a7abc2 ≤10% chroma. Montaga logo font. Spring curve
+   cubic-bezier(.32,.72,0,1). :active scale(0.97). Reduced-motion honored.
+   Frosted glass only on floating chrome. No em dashes. Zero green/teal/neon.
+   Typography and negative space carry the page. No pill spam. */
 
 /* ===== Page shell ===== */
 .homepage {
@@ -3288,12 +3288,12 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 }
 .homepage * { box-sizing: border-box; }
 .homepage a { color: inherit; text-decoration: none; }
-.homepage button { font: inherit; color: inherit; border: 0; outline: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.homepage button { font: inherit; border: 0; outline: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .homepage button:focus:not(:focus-visible) { outline: none; }
 .homepage button:active:not(:disabled) { transform: scale(0.97); }
 .homepage button:focus-visible { outline: 2px solid #a7abc2; outline-offset: 2px; }
 
-/* ===== Top nav ===== */
+/* ===== Top nav — Linear minimality ===== */
 .homepage .home-nav {
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -3374,7 +3374,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 /* ===== Studio launchpad canvas ===== */
 .homepage .hero {
   flex: 1;
-  padding: 128px 20px 120px;
+  padding: 128px 20px 160px;
   overflow-x: clip;
 }
 .homepage .hero-inner { max-width: 720px; margin: 0 auto; }
@@ -3399,7 +3399,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
   max-width: 540px;
 }
 
-/* Prompt composer */
+/* Prompt composer — Google AI Studio feel */
 .homepage .composer-card {
   width: min(720px, 100%);
   margin: 0 auto 40px;
@@ -3436,7 +3436,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
   align-items: center;
   gap: 8px;
 }
-.homepage .mode-pill {
+.homepage .mode-trigger {
   height: 30px;
   padding: 0 14px;
   border-radius: 999px;
@@ -3448,15 +3448,14 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
   cursor: pointer;
   transition: all 0.2s var(--ease-spring);
 }
-.homepage .mode-pill:hover { color: #f5f5f7; border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.05); }
-.homepage .mode-pill.is-active { background: #f5f5f7; color: #111115; border-color: #f5f5f7; }
+.homepage .mode-trigger:hover { color: #f5f5f7; border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.05); }
 .homepage .local-indicator {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .homepage .local-dot {
-  width: 6px; height: 6px;
+  width: 5px; height: 5px;
   border-radius: 999px;
   background: #a7abc2;
   box-shadow: 0 0 10px rgba(167,171,194,0.35);
@@ -3508,17 +3507,19 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 }
 .homepage .cmd-pill:hover { color: #f5f5f7; border-color: rgba(255,255,255,0.25); }
 .homepage .run-btn {
-  height: 34px;
-  padding: 0 20px;
+  height: 32px;
+  width: 32px;
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.08);
   background: #282a2c;
   color: #9ca0ab;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: -0.01em;
   cursor: pointer;
   transition: all 0.2s var(--ease-spring);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .homepage .run-btn.is-ready {
   background: #f5f5f7;
@@ -3528,43 +3529,28 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 .homepage .run-btn.is-ready:hover { background: #e4e6e9; }
 .homepage .run-btn:focus-visible { outline: 2px solid #a7abc2; outline-offset: 2px; }
 
-/* Starter chips */
+/* Starter whispers */
 .homepage .starters {
   margin-top: 28px;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 .homepage .starter-chip {
-  height: 38px;
-  padding: 8px 14px;
+  height: 30px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.07);
   background: rgba(255,255,255,0.03);
   color: #b4b8bf;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   transition: all 0.2s var(--ease-spring);
 }
 .homepage .starter-chip:hover { background: #282a2c; border-color: rgba(167,171,194,0.28); color: #f5f5f7; }
 .homepage .starter-chip:active { transform: scale(0.97); }
-.homepage .starter-icon {
-  width: 12px; height: 12px;
-  border-radius: 3px;
-  background: rgba(167,171,194,0.2);
-  color: #a7abc2;
-  font-size: 10px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.homepage .starter-label { letter-spacing: -0.01em; }
 
 /* Entry sheet modal */
 .homepage .entry-sheet {
@@ -3767,26 +3753,26 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 /* Responsive */
 @media (max-width: 768px) {
   .homepage { font-size: 13px; }
-  .home-nav { height: 44px; padding: 0 16px; }
-  .hero { padding: 96px 16px 96px; }
-  .hero-title { font-size: clamp(34px, 10vw, 44px); }
-  .hero-copy { font-size: 13px; max-width: 260px; }
-  .composer-card { width: min(100%, 340px); }
-  .composer-bar { flex-direction: column; gap: 10px; align-items: stretch; }
-  .composer-left { width: 100%; justify-content: space-between; }
-  .composer-right { width: 100%; justify-content: space-between; }
-  .run-btn { width: 100%; }
-  .starters { gap: 8px; }
-  .starter-chip { height: 34px; font-size: 12px; }
-  .entry-card { padding: 28px 20px; }
-  .cmd-palette-card { padding: 24px 20px; }
-  .home-nav-tray { width: min(220px, 90vw); right: 12px; top: 44px; }
+  .homepage .home-nav { height: 44px; padding: 0 16px; }
+  .homepage .hero { padding: 96px 16px 96px; }
+  .homepage .hero-title { font-size: clamp(34px, 10vw, 44px); }
+  .homepage .hero-copy { font-size: 13px; max-width: 260px; }
+  .homepage .composer-card { width: min(100%, 340px); }
+  .homepage .composer-bar { flex-direction: column; gap: 10px; align-items: stretch; }
+  .homepage .composer-left { width: 100%; justify-content: space-between; }
+  .homepage .composer-right { width: 100%; justify-content: space-between; }
+  .homepage .run-btn { width: 100%; }
+  .homepage .starters { gap: 8px; }
+  .homepage .starter-chip { height: 34px; font-size: 12px; }
+  .homepage .entry-card { padding: 28px 20px; }
+  .homepage .cmd-palette-card { padding: 24px 20px; }
+  .homepage .home-nav-tray { width: min(220px, 90vw); right: 12px; top: 44px; }
 }
 @media (max-width: 390px) {
   .homepage { font-size: 13px; }
-  .hero-title { font-size: clamp(28px, 10vw, 40px); }
-  .entry-card { padding: 24px 16px; }
-  .cmd-palette-card { padding: 20px 16px; }
+  .homepage .hero-title { font-size: clamp(28px, 10vw, 40px); }
+  .homepage .entry-card { padding: 24px 16px; }
+  .homepage .cmd-palette-card { padding: 20px 16px; }
 }
 
 @keyframes home-in {

@@ -2,6 +2,12 @@ import { useState, useRef, useEffect } from "react";
 
 type AuthMode = "login" | "signup";
 
+const starters = [
+  "audit auth race condition",
+  "compare architectures",
+  "review sql query",
+];
+
 export function Homepage({ onEnter }: { onEnter: () => void }) {
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -11,7 +17,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
   const [composerValue, setComposerValue] = useState("");
   const [commandOpen, setCommandOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
-  const [modeSelected, setModeSelected] = useState("smart");
+  const [depthSelected, setDepthSelected] = useState("quick");
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -48,6 +54,14 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     }
   };
 
+  const handleComposerKeydown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      const v = composerValue.trim();
+      if (v) enterWithEmail(v);
+    }
+  };
+
   useEffect(() => {
     document.addEventListener("keydown", handleCmdK);
     return () => document.removeEventListener("keydown", handleCmdK);
@@ -55,13 +69,6 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
 
   const closeEntry = () => setEntryOpen(false);
   const closeCmd = () => setCommandOpen(false);
-
-  const starters = [
-    "audit auth race condition",
-    "compare architectures",
-    "review sql query",
-    "open shortcuts",
-  ];
 
   const enterWithEmail = (value: string) => {
     setComposerValue("");
@@ -111,13 +118,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               placeholder="ask anything, or describe a task for the council…"
               value={composerValue}
               onChange={(e) => setComposerValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  const v = composerValue.trim();
-                  if (v) enterWithEmail(v);
-                }
-              }}
+              onKeyDown={handleComposerKeydown}
               rows={1}
               spellCheck={false}
               autoComplete="off"
@@ -125,23 +126,23 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
             />
             <div className="composer-bar">
               <div className="composer-left">
-                <button type="button" className="mode-pill chip-active">smart routing</button>
-                <button type="button" className={`mode-pill ${modeSelected === "council" ? "is-active" : ""}`} onClick={() => setModeSelected("council")}>
-                  council
-                </button>
-                <button type="button" className={`mode-pill ${modeSelected === "side-by-side" ? "is-active" : ""}`} onClick={() => setModeSelected("side-by-side")}>
-                  side by side
-                </button>
-                <div className="local-indicator">
+                <button type="button" className="mode-trigger">council</button>
+                <span className="local-indicator">
                   <span className="local-dot"></span>
                   <span className="local-label">local only</span>
-                </div>
+                </span>
               </div>
               <div className="composer-right">
                 <div className="depth-pill">
-                  <button type="button" className="depth-chip is-active">quick</button>
-                  <button type="button" className="depth-chip">normal</button>
-                  <button type="button" className="depth-chip">deep</button>
+                  <button type="button" className={`depth-chip ${depthSelected === "quick" ? "is-active" : ""}`} onClick={() => setDepthSelected("quick")}>
+                    quick
+                  </button>
+                  <button type="button" className={`depth-chip ${depthSelected === "normal" ? "is-active" : ""}`} onClick={() => setDepthSelected("normal")}>
+                    normal
+                  </button>
+                  <button type="button" className={`depth-chip ${depthSelected === "deep" ? "is-active" : ""}`} onClick={() => setDepthSelected("deep")}>
+                    deep
+                  </button>
                 </div>
                 <button type="button" className="cmd-pill" onClick={() => setCommandOpen(!commandOpen)}>
                   <span className="cmd-key">⌘</span>K
@@ -155,7 +156,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
                     else setEntryOpen(true);
                   }}
                 >
-                  {ready ? <span aria-hidden="true">→</span> : <span className="run-hint">run →</span>}
+                  <span className="run-icon">↑</span>
                 </button>
               </div>
             </div>
@@ -173,7 +174,6 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
                   if (el) el.focus();
                 }}
               >
-                <span className="starter-icon">{s.charAt(0)}</span>
                 <span className="starter-label">{s}</span>
               </button>
             ))}
