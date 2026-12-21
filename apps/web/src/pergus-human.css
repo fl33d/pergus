@@ -3426,86 +3426,11 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 .homepage .composer-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid rgba(255,255,255,0.06);
 }
-.homepage .composer-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.homepage .mode-trigger {
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.07);
-  background: rgba(255,255,255,0.03);
-  color: rgba(245,245,247,0.7);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-spring);
-}
-.homepage .mode-trigger:hover { color: #f5f5f7; border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.05); }
-.homepage .local-indicator {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.homepage .local-dot {
-  width: 5px; height: 5px;
-  border-radius: 999px;
-  background: #a7abc2;
-  box-shadow: 0 0 10px rgba(167,171,194,0.35);
-}
-.homepage .local-label {
-  color: #7d8087;
-  font-size: 11px;
-  letter-spacing: -0.01em;
-}
-.homepage .composer-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.homepage .depth-pill {
-  display: flex;
-  align-items: center;
-  height: 30px;
-  padding: 2px;
-  border-radius: 999px;
-  background: #131314;
-  border: 1px solid rgba(255,255,255,0.08);
-}
-.homepage .depth-chip {
-  height: 26px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #7d8087;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-spring);
-}
-.homepage .depth-chip:hover { color: #b4b8bf; }
-.homepage .depth-chip.is-active { background: #282a2c; color: #f5f5f7; border-color: rgba(255,255,255,0.08); }
-.homepage .cmd-pill {
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.07);
-  background: rgba(255,255,255,0.03);
-  color: #b4b8bf;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-spring);
-}
-.homepage .cmd-pill:hover { color: #f5f5f7; border-color: rgba(255,255,255,0.25); }
 .homepage .run-btn {
   height: 32px;
   width: 32px;
@@ -3680,76 +3605,6 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
 }
 .homepage .entry-login-switch button:hover { color: #f5f5f7; text-decoration-color: #a7abc2; }
 
-/* Command palette */
-.homepage .cmd-palette {
-  position: fixed;
-  inset: 0;
-  z-index: 230;
-  background: rgba(0,0,0,0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: home-page-sheet-in 0.4s var(--ease-spring) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .homepage .cmd-palette { animation: none; }
-}
-.homepage .cmd-palette-card {
-  width: min(460px, 92vw);
-  max-height: 90vh;
-  overflow-y: auto;
-  border-radius: 18px;
-  border: 0.5px solid rgba(255,255,255,0.1);
-  background: rgba(25,25,29,0.5);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  box-shadow: 0 24px 70px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
-  padding: 32px 28px;
-  animation: home-page-card-in 0.4s var(--ease-spring) both;
-}
-.homepage .cmd-header {
-  color: #f5f5f7;
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  margin-bottom: 18px;
-}
-.homepage .cmd-list { display: flex; flex-direction: column; gap: 4px; }
-.homepage .cmd-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  padding: 12px 16px;
-  border-radius: 12px;
-  color: rgba(245,245,247,0.8);
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s var(--ease-spring);
-}
-.homepage .cmd-item:hover { background: rgba(255,255,255,0.04); color: #f5f5f7; }
-.homepage .cmd-item.cmd-divider {
-  cursor: default;
-  color: #78787c;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-top: 0.5px solid rgba(255,255,255,0.06);
-  padding-top: 16px;
-  padding-bottom: 4px;
-  margin-top: 4px;
-}
-.homepage .cmd-key {
-  color: #a7abc2;
-  font-weight: 600;
-  margin-right: 10px;
-  font-size: 12px;
-}
-
 /* Responsive */
 @media (max-width: 768px) {
   .homepage { font-size: 13px; }
@@ -3759,20 +3614,15 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transpa
   .homepage .hero-copy { font-size: 13px; max-width: 260px; }
   .homepage .composer-card { width: min(100%, 340px); }
   .homepage .composer-bar { flex-direction: column; gap: 10px; align-items: stretch; }
-  .homepage .composer-left { width: 100%; justify-content: space-between; }
-  .homepage .composer-right { width: 100%; justify-content: space-between; }
   .homepage .run-btn { width: 100%; }
   .homepage .starters { gap: 8px; }
   .homepage .starter-chip { height: 34px; font-size: 12px; }
   .homepage .entry-card { padding: 28px 20px; }
-  .homepage .cmd-palette-card { padding: 24px 20px; }
-  .homepage .home-nav-tray { width: min(220px, 90vw); right: 12px; top: 44px; }
 }
 @media (max-width: 390px) {
   .homepage { font-size: 13px; }
   .homepage .hero-title { font-size: clamp(28px, 10vw, 40px); }
   .homepage .entry-card { padding: 24px 16px; }
-  .homepage .cmd-palette-card { padding: 20px 16px; }
 }
 
 @keyframes home-in {

@@ -1,12 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 
 type AuthMode = "login" | "signup";
-
-const starters = [
-  "audit auth race condition",
-  "compare architectures",
-  "review sql query",
-];
 
 export function Homepage({ onEnter }: { onEnter: () => void }) {
   const [mode, setMode] = useState<AuthMode>("login");
@@ -15,9 +9,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [composerValue, setComposerValue] = useState("");
-  const [commandOpen, setCommandOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
-  const [depthSelected, setDepthSelected] = useState("quick");
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -47,13 +39,6 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     }
   };
 
-  const handleCmdK = (e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      setCommandOpen(!commandOpen);
-    }
-  };
-
   const handleComposerKeydown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -62,13 +47,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     }
   };
 
-  useEffect(() => {
-    document.addEventListener("keydown", handleCmdK);
-    return () => document.removeEventListener("keydown", handleCmdK);
-  }, []);
-
   const closeEntry = () => setEntryOpen(false);
-  const closeCmd = () => setCommandOpen(false);
 
   const enterWithEmail = (value: string) => {
     setComposerValue("");
@@ -125,45 +104,22 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               autoCapitalize="off"
             />
             <div className="composer-bar">
-              <div className="composer-left">
-                <button type="button" className="mode-trigger">council</button>
-                <span className="local-indicator">
-                  <span className="local-dot"></span>
-                  <span className="local-label">local only</span>
-                </span>
-              </div>
-              <div className="composer-right">
-                <div className="depth-pill">
-                  <button type="button" className={`depth-chip ${depthSelected === "quick" ? "is-active" : ""}`} onClick={() => setDepthSelected("quick")}>
-                    quick
-                  </button>
-                  <button type="button" className={`depth-chip ${depthSelected === "normal" ? "is-active" : ""}`} onClick={() => setDepthSelected("normal")}>
-                    normal
-                  </button>
-                  <button type="button" className={`depth-chip ${depthSelected === "deep" ? "is-active" : ""}`} onClick={() => setDepthSelected("deep")}>
-                    deep
-                  </button>
-                </div>
-                <button type="button" className="cmd-pill" onClick={() => setCommandOpen(!commandOpen)}>
-                  <span className="cmd-key">⌘</span>K
-                </button>
-                <button
-                  type="button"
-                  className={`run-btn ${ready ? "is-ready" : ""}`}
-                  onClick={() => {
-                    const v = composerValue.trim();
-                    if (v) enterWithEmail(v);
-                    else setEntryOpen(true);
-                  }}
-                >
-                  <span className="run-icon">↑</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                className={`run-btn ${ready ? "is-ready" : ""}`}
+                onClick={() => {
+                  const v = composerValue.trim();
+                  if (v) enterWithEmail(v);
+                  else setEntryOpen(true);
+                }}
+              >
+                <span className="run-icon">↑</span>
+              </button>
             </div>
           </div>
 
           <div className="starters">
-            {starters.map((s) => (
+            {["audit auth race condition", "compare architectures", "review sql query"].map((s) => (
               <button
                 key={s}
                 type="button"
@@ -251,43 +207,6 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
       )}
       {entryOpen && <div className="entry-focus-start" tabIndex={0} />}
       {entryOpen && <div className="entry-focus-end" tabIndex={0} />}
-
-      {commandOpen && (
-        <div className="cmd-palette" role="dialog" aria-modal="true" aria-label="command palette">
-          <div className="cmd-palette-card">
-            <div className="cmd-header">command palette</div>
-            <div className="cmd-list">
-              <button
-                type="button"
-                className="cmd-item"
-                onClick={() => { setMode("login"); setEntryOpen(true); closeCmd(); }}
-              >
-                <span className="cmd-key">⌘</span> council
-              </button>
-              <button
-                type="button"
-                className="cmd-item"
-                onClick={() => { setMode("login"); setEntryOpen(true); closeCmd(); }}
-              >
-                <span className="cmd-key">⌘</span> side by side
-              </button>
-              <button type="button" className="cmd-item" onClick={() => closeCmd()}>
-                <span className="cmd-key">⌘</span> quick guide
-              </button>
-              <button type="button" className="cmd-item cmd-divider" disabled>──────</button>
-              <button
-                type="button"
-                className="cmd-item"
-                onClick={() => { setEntryOpen(true); closeCmd(); }}
-              >
-                <span className="cmd-key">⌘</span> sign in
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {commandOpen && <div className="entry-focus-start" tabIndex={0} />}
-      {commandOpen && <div className="entry-focus-end" tabIndex={0} />}
     </main>
   );
 }
