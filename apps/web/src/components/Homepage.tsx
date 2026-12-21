@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 
 type AuthMode = "login" | "signup";
 
@@ -8,9 +8,14 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [entryOpen, setEntryOpen] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
   const [composerValue, setComposerValue] = useState("");
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [entryOpen, setEntryOpen] = useState(false);
+  const [modeSelected, setModeSelected] = useState("smart");
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const ready = composerValue.trim().length > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +107,8 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
           <div className="composer-card">
             <textarea
               className="composer-input"
-              placeholder="ask the council anything, or describe a task…"
+              ref={textareaRef}
+              placeholder="ask anything, or describe a task for the council…"
               value={composerValue}
               onChange={(e) => setComposerValue(e.target.value)}
               onKeyDown={(e) => {
@@ -117,25 +123,39 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               autoComplete="off"
               autoCapitalize="off"
             />
-            <div className="composer-toolbar">
-              <div className="composer-mode">
-                <button type="button" className="chip chip-active">council</button>
-                <button type="button" className="chip">side by side</button>
-                <span className="local-dot"></span>
-                <span className="local-label">local only</span>
+            <div className="composer-bar">
+              <div className="composer-left">
+                <button type="button" className="mode-pill chip-active">smart routing</button>
+                <button type="button" className={`mode-pill ${modeSelected === "council" ? "is-active" : ""}`} onClick={() => setModeSelected("council")}>
+                  council
+                </button>
+                <button type="button" className={`mode-pill ${modeSelected === "side-by-side" ? "is-active" : ""}`} onClick={() => setModeSelected("side-by-side")}>
+                  side by side
+                </button>
+                <div className="local-indicator">
+                  <span className="local-dot"></span>
+                  <span className="local-label">local only</span>
+                </div>
               </div>
               <div className="composer-right">
-                <span className="cmd-hint">⌘K</span>
+                <div className="depth-pill">
+                  <button type="button" className="depth-chip is-active">quick</button>
+                  <button type="button" className="depth-chip">normal</button>
+                  <button type="button" className="depth-chip">deep</button>
+                </div>
+                <button type="button" className="cmd-pill" onClick={() => setCommandOpen(!commandOpen)}>
+                  <span className="cmd-key">⌘</span>K
+                </button>
                 <button
                   type="button"
-                  className="run-btn"
+                  className={`run-btn ${ready ? "is-ready" : ""}`}
                   onClick={() => {
                     const v = composerValue.trim();
                     if (v) enterWithEmail(v);
                     else setEntryOpen(true);
                   }}
                 >
-                  run <span aria-hidden="true">→</span>
+                  {ready ? <span aria-hidden="true">→</span> : <span className="run-hint">run →</span>}
                 </button>
               </div>
             </div>
@@ -149,11 +169,12 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
                 className="starter-chip"
                 onClick={() => {
                   setComposerValue(s);
-                  const el = document.querySelector<HTMLTextAreaElement>(".composer-input");
+                  const el = textareaRef.current;
                   if (el) el.focus();
                 }}
               >
-                {s}
+                <span className="starter-icon">{s.charAt(0)}</span>
+                <span className="starter-label">{s}</span>
               </button>
             ))}
           </div>
