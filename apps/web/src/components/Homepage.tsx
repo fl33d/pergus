@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 
 const TRAY_ITEMS = [
-  { key: "modes", label: "modes", desc: "quick · normal · deep" },
   { key: "council", label: "council round", desc: "side by side · verdict" },
   { key: "pricing", label: "pricing", desc: "free · no api key" },
   { key: "quick-guide", label: "quick guide", desc: "shortcuts · flow" },
@@ -19,14 +18,18 @@ const MODELS = [
   { id: "c", name: "Opus", copy: "Add idempotency keys at the gateway. Replaying the same request returns the cached result without a second model call or a second write." },
 ];
 
+const STARTERS = [
+  "audit auth race condition",
+  "compare architectures",
+  "review sql query",
+  "design api contract",
+];
+
 export function Homepage({ onEnter }: { onEnter: () => void }) {
   const [trayOpen, setTrayOpen] = useState(false);
-  const [trayLabel, setTrayLabel] = useState("modes");
   const [entryOpen, setEntryOpen] = useState(false);
   const [entryMode, setEntryMode] = useState<"signin" | "signup">("signin");
-  const [commandOpen, setCommandOpen] = useState(false);
   const [roundPrompt, setRoundPrompt] = useState(0);
-  const [privacyOn, setPrivacyOn] = useState(true);
   const [deepOpen, setDeepOpen] = useState<number | null>(null);
   const [composerValue, setComposerValue] = useState("");
   const [email, setEmail] = useState("");
@@ -40,20 +43,11 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
   const ready = composerValue.trim().length > 0;
 
   const closeEntry = () => setEntryOpen(false);
-  const closeCmd = () => setCommandOpen(false);
-
-  const handleCmdK = (e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      setCommandOpen((o) => !o);
-    }
-  };
 
   const handleEscape = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       if (trayOpen) setTrayOpen(false);
       if (entryOpen) setEntryOpen(false);
-      if (commandOpen) setCommandOpen(false);
     }
   };
 
@@ -100,75 +94,50 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     onEnter();
   };
 
-  const starters = [
-    "audit auth race condition",
-    "compare architectures",
-    "review sql query",
-    "design api contract",
-  ];
-
   useEffect(() => {
-    document.addEventListener("keydown", handleCmdK);
     document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("keydown", handleCmdK);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      document.documentElement.style.setProperty("--mx", `${e.clientX}px`);
-      document.documentElement.style.setProperty("--my", `${e.clientY}px`);
-    };
-    document.addEventListener("mousemove", onMove);
-    return () => document.removeEventListener("mousemove", onMove);
+    return () => document.removeEventListener("keydown", handleEscape);
   }, []);
 
   return (
     <main className="homepage" id="homepage">
       <nav className="home-nav" aria-label="primary">
         <a href="#" className="home-brand" aria-label="pergus home">pergus</a>
-        <div className="home-nav-actions">
-          <button
-            type="button"
-            className={`home-tray-trigger${trayOpen ? " is-open" : ""}`}
-            aria-expanded={trayOpen}
-            aria-haspopup="true"
-            aria-controls="home-tray"
-            onClick={() => setTrayOpen((o) => !o)}
-          >
-            <span className="tray-label">{trayLabel}</span>
-            <span className="tray-chevron" aria-hidden="true">⌄</span>
-          </button>
-          {trayOpen && (
-            <div className="home-tray" id="home-tray" role="menu" aria-label="navigation">
-              {TRAY_ITEMS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  className="tray-item"
-                  role="menuitem"
-                  onClick={() => {
-                    setTrayLabel(item.label);
-                    setTrayOpen(false);
-                  }}
-                >
-                  <span className="tray-item-label">{item.label}</span>
-                  <span className="tray-item-desc">{item.desc}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            className="home-enter-pill"
-            aria-label="enter studio"
-            onClick={() => setEntryOpen(true)}
-          >
-            enter
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`home-tray-trigger${trayOpen ? " is-open" : ""}`}
+          aria-expanded={trayOpen}
+          aria-haspopup="true"
+          aria-controls="home-tray"
+          onClick={() => setTrayOpen((o) => !o)}
+        >
+          <span className="tray-label">council</span>
+          <span className="tray-chevron" aria-hidden="true">⌄</span>
+        </button>
+        {trayOpen && (
+          <div className="home-tray" id="home-tray" role="menu" aria-label="navigation">
+            {TRAY_ITEMS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className="tray-item"
+                role="menuitem"
+                onClick={() => { setTrayOpen(false); }}
+              >
+                <span className="tray-item-label">{item.label}</span>
+                <span className="tray-item-desc">{item.desc}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          className="home-enter-pill"
+          aria-label="enter studio"
+          onClick={() => setEntryOpen(true)}
+        >
+          enter
+        </button>
       </nav>
 
       <section className="hero">
@@ -226,9 +195,10 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               <label className="round-privacy-toggle">
                 <input
                   type="checkbox"
-                  checked={privacyOn}
-                  onChange={(e) => setPrivacyOn(e.target.checked)}
+                  checked={true}
+                  onChange={() => {}}
                   className="round-privacy-checkbox"
+                  disabled
                 />
                 <span className="round-privacy-label">transcripts stay on this machine · no api key · local only</span>
               </label>
@@ -249,53 +219,22 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               autoCapitalize="off"
             />
             <div className="composer-bar">
-              <div className="composer-left">
-                <button
-                  type="button"
-                  className="mode-trigger"
-                  onClick={() => setCommandOpen(!commandOpen)}
-                >
-                  <span className="mode-label">council</span>
-                  <span className="chevron" aria-hidden="true">⌄</span>
-                </button>
-                {commandOpen && (
-                  <div className="home-tray" id="cmd-tray" role="menu" aria-label="commands">
-                    <button type="button" className="tray-item" role="menuitem" onClick={() => { setCommandOpen(false); setEntryOpen(true); }}>
-                      <span className="tray-item-label">sign in</span>
-                      <span className="tray-item-desc">open entry drawer</span>
-                    </button>
-                    <button type="button" className="tray-item" role="menuitem" onClick={() => { setCommandOpen(false); setEntryOpen(true); setEntryMode("signup"); }}>
-                      <span className="tray-item-label">create account</span>
-                      <span className="tray-item-desc">open entry drawer</span>
-                    </button>
-                    <button type="button" className="tray-item" role="menuitem" onClick={closeCmd}>
-                      <span className="tray-item-label">quick guide</span>
-                      <span className="tray-item-desc">shortcuts and flow</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="composer-right">
-                <button type="button" className="cmd-pill" onClick={() => setCommandOpen(!commandOpen)}>
-                  <span className="cmd-key">⌘</span>K
-                </button>
-                <button
-                  type="button"
-                  className={`run-btn${ready ? " is-ready" : ""}`}
-                  onClick={() => {
-                    const v = composerValue.trim();
-                    if (v) enterWithValue(v);
-                    else setEntryOpen(true);
-                  }}
-                >
-                  run <span aria-hidden="true">→</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                className={`run-btn${ready ? " is-ready" : ""}`}
+                onClick={() => {
+                  const v = composerValue.trim();
+                  if (v) enterWithValue(v);
+                  else setEntryOpen(true);
+                }}
+              >
+                run <span aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
 
           <div className="starters">
-            {starters.map((s) => (
+            {STARTERS.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -395,31 +334,6 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
           <div className="entry-focus-end" tabIndex={0} />
         </div>
       )}
-
-      {commandOpen && (
-        <div className="cmd-palette" role="dialog" aria-modal="true" aria-label="command palette" onClick={(e) => { if (e.target === e.currentTarget) closeCmd(); }}>
-          <div className="cmd-palette-card" onClick={(e) => e.stopPropagation()}>
-            <div className="cmd-header">command palette</div>
-            <div className="cmd-list">
-              <button type="button" className="cmd-item" onClick={() => { setCommandOpen(false); setEntryOpen(true); }}>
-                <span className="cmd-key">⌘</span> sign in
-              </button>
-              <button type="button" className="cmd-item" onClick={() => { setCommandOpen(false); setEntryOpen(true); setEntryMode("signup"); }}>
-                <span className="cmd-key">⌘</span> create account
-              </button>
-              <button type="button" className="cmd-item" onClick={closeCmd}>
-                <span className="cmd-key">⌘</span> quick guide
-              </button>
-              <button type="button" className="cmd-item cmd-divider" disabled>──────</button>
-              <button type="button" className="cmd-item" onClick={closeCmd}>
-                <span className="cmd-key">⌘</span> council round
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {commandOpen && <div className="entry-focus-start" tabIndex={0} />}
-      {commandOpen && <div className="entry-focus-end" tabIndex={0} />}
     </main>
   );
 }
