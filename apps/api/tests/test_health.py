@@ -109,3 +109,25 @@ async def test_database_probe_executes_select_one():
 @pytest.mark.asyncio
 async def test_database_probe_returns_false_when_connection_fails():
     assert await main._database_reachable(_UnavailableEngine()) is False
+
+class _SlowConnection:
+    async def __aenter__(self):
+        import asyncio
+        await asyncio.sleep(0.1)
+        return self
+
+    async def __aexit__(self, *_):
+        return False
+
+    async def execute(self, statement):
+        return None
+
+
+class _SlowEngine:
+    def connect(self):
+        return _SlowConnection()
+
+
+@pytest.mark.asyncio
+async def test_database_probe_has_a_timeout():
+    assert await main._database_reachable(_SlowEngine(), timeout_seconds=0.001) is False
