@@ -91,15 +91,21 @@ class _UnavailableConnection:
         return False
 
 
+class _HealthyEngine:
+    def connect(self):
+        return _HealthyConnection()
+
+
+class _UnavailableEngine:
+    def connect(self):
+        return _UnavailableConnection()
+
+
 @pytest.mark.asyncio
-async def test_database_probe_executes_select_one(monkeypatch):
-    monkeypatch.setattr(main.engine, "connect", lambda: _HealthyConnection())
-
-    assert await main._database_reachable() is True
+async def test_database_probe_executes_select_one():
+    assert await main._database_reachable(_HealthyEngine()) is True
 
 
 @pytest.mark.asyncio
-async def test_database_probe_returns_false_when_connection_fails(monkeypatch):
-    monkeypatch.setattr(main.engine, "connect", lambda: _UnavailableConnection())
-
-    assert await main._database_reachable() is False
+async def test_database_probe_returns_false_when_connection_fails():
+    assert await main._database_reachable(_UnavailableEngine()) is False
