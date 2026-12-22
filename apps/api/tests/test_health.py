@@ -70,3 +70,36 @@ async def test_status_reports_database_connection_when_gateway_is_available(monk
     assert result["database"] == "connected"
     assert result["gateway"]["reachable"] is True
     assert result["gateway"]["ready_models"] == 1
+
+
+class _HealthyConnection:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        return False
+
+    async def execute(self, statement):
+        assert str(statement) == "SELECT 1"
+
+
+class _UnavailableConnection:
+    async def __aenter__(self):
+        raise RuntimeError("database unavailable")
+
+    async def __aexit__(self, *_):
+        return False
+
+
+@pytest.mark.asyncio
+async def test_database_probe_executes_select_one(monkeypatch):
+    monkeypatch.setattr(main.engine, "connect", lambda: _HealthyConnection())
+
+    assert await main._database_reachable() is True
+
+
+@pytest.mark.asyncio
+async def test_database_probe_returns_false_when_connection_fails(monkeypatch):
+    monkeypatch.setattr(main.engine, "connect", lambda: _UnavailableConnection())
+
+    assert await main._database_reachable() is False
