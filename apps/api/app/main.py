@@ -137,7 +137,7 @@ async def status() -> dict[str, Any]:
         registry = await get_model_registry()
     except GatewayError as error:
         return {
-            "app": "Pergus",
+            "app": "pergus",
             "database": database_status,
             "gateway": {
                 "configured": True,
@@ -154,7 +154,7 @@ async def status() -> dict[str, Any]:
     reachable = any(item["reachable"] for item in gateways)
     errors = [f'{item["name"]}: {item["error"]}' for item in gateways if item.get("error")]
     return {
-        "app": "Pergus",
+        "app": "pergus",
         "database": database_status,
         "gateway": {
             "configured": registry["configured"],
