@@ -1,19 +1,26 @@
-import { useState, useRef } from "react";
-
-type AuthMode = "login" | "signup";
+import { useState, useRef, useEffect } from "react";
 
 export function Homepage({ onEnter }: { onEnter: () => void }) {
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [composerValue, setComposerValue] = useState("");
+  const [commandOpen, setCommandOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
+  const [depthSelected, setDepthSelected] = useState("quick");
+  const [councilOpen, setCouncilOpen] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const ready = composerValue.trim().length > 0;
+  const whisperIdx = Math.floor(Date.now() / 4000) % 3;
+  const WHISPERS = [
+    "audit an auth race condition across 3 models",
+    "compare architectures before writing a line",
+    "keep every transcript on this machine",
+  ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +46,13 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     }
   };
 
+  const handleCmdK = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      setCommandOpen(!commandOpen);
+    }
+  };
+
   const handleComposerKeydown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -47,7 +61,29 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     }
   };
 
+  useEffect(() => {
+    document.addEventListener("keydown", handleCmdK);
+    document.addEventListener("mousemove", (e) => {
+      document.documentElement.style.setProperty("--mx", `${e.clientX}px`);
+      document.documentElement.style.setProperty("--my", `${e.clientY}px`);
+    });
+    return () => {
+      document.removeEventListener("keydown", handleCmdK);
+      document.removeEventListener("mousemove", (e) => {
+        document.documentElement.style.setProperty("--mx", `${e.clientX}px`);
+        document.documentElement.style.setProperty("--my", `${e.clientY}px`);
+      });
+    };
+  }, []);
+
   const closeEntry = () => setEntryOpen(false);
+  const closeCmd = () => setCommandOpen(false);
+
+  const starters = [
+    "audit auth race condition",
+    "compare architectures",
+    "review sql query",
+  ];
 
   const enterWithEmail = (value: string) => {
     setComposerValue("");
@@ -94,7 +130,7 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
             <textarea
               className="composer-input"
               ref={textareaRef}
-              placeholder="ask anything, or describe a task for the council…"
+              placeholder={WHISPERS[whisperIdx]}
               value={composerValue}
               onChange={(e) => setComposerValue(e.target.value)}
               onKeyDown={handleComposerKeydown}
@@ -104,22 +140,67 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
               autoCapitalize="off"
             />
             <div className="composer-bar">
-              <button
-                type="button"
-                className={`run-btn ${ready ? "is-ready" : ""}`}
-                onClick={() => {
-                  const v = composerValue.trim();
-                  if (v) enterWithEmail(v);
-                  else setEntryOpen(true);
-                }}
-              >
-                <span className="run-icon">↑</span>
-              </button>
+              <div className="composer-left">
+                <div className="mode-trigger" onClick={() => setCouncilOpen(!councilOpen)}>
+                  <span className="mode-label">council</span>
+                  <span className="chevron">⌄</span>
+                </div>
+                {councilOpen && (
+                  <div className="council-tray">
+                    <button type="button" className="council-item">council</button>
+                    <button type="button" className="council-item">side by side</button>
+                    <button type="button" className="council-item">smart routing</button>
+                  </div>
+                )}
+                <div className="local-indicator">
+                  <span className="local-dot"></span>
+                  <span className="local-label">local only</span>
+                </div>
+              </div>
+              <div className="composer-right">
+                <div className="depth-pill">
+                  <button
+                    type="button"
+                    className={`depth-chip ${depthSelected === "quick" ? "is-active" : ""}`}
+                    onClick={() => setDepthSelected("quick")}
+                  >
+                    quick
+                  </button>
+                  <button
+                    type="button"
+                    className={`depth-chip ${depthSelected === "normal" ? "is-active" : ""}`}
+                    onClick={() => setDepthSelected("normal")}
+                  >
+                    normal
+                  </button>
+                  <button
+                    type="button"
+                    className={`depth-chip ${depthSelected === "deep" ? "is-active" : ""}`}
+                    onClick={() => setDepthSelected("deep")}
+                  >
+                    deep
+                  </button>
+                </div>
+                <button type="button" className="cmd-pill" onClick={() => setCommandOpen(!commandOpen)}>
+                  <span className="cmd-key">⌘</span>K
+                </button>
+                <button
+                  type="button"
+                  className={`run-btn ${ready ? "is-ready" : ""}`}
+                  onClick={() => {
+                    const v = composerValue.trim();
+                    if (v) enterWithEmail(v);
+                    else setEntryOpen(true);
+                  }}
+                >
+                  run <span aria-hidden="true">→</span>
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="starters">
-            {["audit auth race condition", "compare architectures", "review sql query"].map((s) => (
+            {starters.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -136,6 +217,13 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
           </div>
         </div>
       </section>
+
+      <footer className="homepage-footer">
+        <span className="footer-dot">·</span>
+        <span className="footer-text">transcripts stay on this machine</span>
+        <span className="footer-dot">·</span>
+        <span className="footer-brand">pergus</span>
+      </footer>
 
       {entryOpen && (
         <div className="entry-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-title">
@@ -207,6 +295,43 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
       )}
       {entryOpen && <div className="entry-focus-start" tabIndex={0} />}
       {entryOpen && <div className="entry-focus-end" tabIndex={0} />}
+
+      {commandOpen && (
+        <div className="cmd-palette" role="dialog" aria-modal="true" aria-label="command palette">
+          <div className="cmd-palette-card">
+            <div className="cmd-header">command palette</div>
+            <div className="cmd-list">
+              <button
+                type="button"
+                className="cmd-item"
+                onClick={() => { setMode("login"); setEntryOpen(true); closeCmd(); }}
+              >
+                <span className="cmd-key">⌘</span> council
+              </button>
+              <button
+                type="button"
+                className="cmd-item"
+                onClick={() => { setMode("login"); setEntryOpen(true); closeCmd(); }}
+              >
+                <span className="cmd-key">⌘</span> side by side
+              </button>
+              <button type="button" className="cmd-item" onClick={() => closeCmd()}>
+                <span className="cmd-key">⌘</span> quick guide
+              </button>
+              <button type="button" className="cmd-item cmd-divider" disabled>──────</button>
+              <button
+                type="button"
+                className="cmd-item"
+                onClick={() => { setEntryOpen(true); closeCmd(); }}
+              >
+                <span className="cmd-key">⌘</span> sign in
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {commandOpen && <div className="entry-focus-start" tabIndex={0} />}
+      {commandOpen && <div className="entry-focus-end" tabIndex={0} />}
     </main>
   );
 }
