@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from sqlalchemy import desc, func, select, update
+from sqlalchemy import desc, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -99,19 +99,31 @@ async def _ensure_folder(session: AsyncSession, name: str) -> Folder:
     return folder
 
 
+async def _database_reachable() -> bool:
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    except Exception:
+        return False
+    return True
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "pergus-api"}
+    if not await _database_reachable():
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    return {"status": "ok", "service": "pergus-api", "database": "connected"}
 
 
 @app.get("/api/status")
 async def status() -> dict[str, Any]:
+    database_status = "connected" if await _database_reachable() else "disconnected"
     try:
         registry = await get_model_registry()
     except GatewayError as error:
         return {
             "app": "Pergus",
-            "database": "connected",
+            "database": database_status,
             "gateway": {
                 "configured": True,
                 "reachable": False,
@@ -128,7 +140,7 @@ async def status() -> dict[str, Any]:
     errors = [f'{item["name"]}: {item["error"]}' for item in gateways if item.get("error")]
     return {
         "app": "Pergus",
-        "database": "connected",
+        "database": database_status,
         "gateway": {
             "configured": registry["configured"],
             "reachable": reachable,
