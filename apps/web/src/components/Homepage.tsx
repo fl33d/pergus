@@ -103,41 +103,43 @@ export function Homepage({ onEnter }: { onEnter: () => void }) {
     <main className="homepage" id="homepage">
       <nav className="home-nav" aria-label="primary">
         <a href="#" className="home-brand" aria-label="pergus home">pergus</a>
-        <button
-          type="button"
-          className={`home-tray-trigger${trayOpen ? " is-open" : ""}`}
-          aria-expanded={trayOpen}
-          aria-haspopup="true"
-          aria-controls="home-tray"
-          onClick={() => setTrayOpen((o) => !o)}
-        >
-          <span className="tray-label">council</span>
-          <span className="tray-chevron" aria-hidden="true">⌄</span>
-        </button>
-        {trayOpen && (
-          <div className="home-tray" id="home-tray" role="menu" aria-label="navigation">
-            {TRAY_ITEMS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className="tray-item"
-                role="menuitem"
-                onClick={() => { setTrayOpen(false); }}
-              >
-                <span className="tray-item-label">{item.label}</span>
-                <span className="tray-item-desc">{item.desc}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <button
-          type="button"
-          className="home-enter-pill"
-          aria-label="enter studio"
-          onClick={() => setEntryOpen(true)}
-        >
-          enter
-        </button>
+        <div className="home-nav-actions">
+          <button
+            type="button"
+            className={`home-tray-trigger${trayOpen ? " is-open" : ""}`}
+            aria-expanded={trayOpen}
+            aria-haspopup="true"
+            aria-controls="home-tray"
+            onClick={() => setTrayOpen((o) => !o)}
+          >
+            <span className="tray-label">council</span>
+            <span className="tray-chevron" aria-hidden="true">⌄</span>
+          </button>
+          {trayOpen && (
+            <div className="home-tray" id="home-tray" role="menu" aria-label="navigation">
+              {TRAY_ITEMS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="tray-item"
+                  role="menuitem"
+                  onClick={() => { setTrayOpen(false); }}
+                >
+                  <span className="tray-item-label">{item.label}</span>
+                  <span className="tray-item-desc">{item.desc}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="home-enter-pill"
+            aria-label="enter studio"
+            onClick={() => setEntryOpen(true)}
+          >
+            enter
+          </button>
+        </div>
       </nav>
 
       <section className="hero">
