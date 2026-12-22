@@ -142,8 +142,24 @@ export const api = {
       body: JSON.stringify(payload),
       signal,
     });
-    if (!response.ok || !response.body) {
+    if (response.status === 404) {
+      // Older API versions may not expose streaming; only this known case
+      // is safe to retry through the non-streaming endpoint.
       return api.run(payload, signal);
+    }
+    if (!response.ok) {
+      const bodyText = await response.text();
+      let detail = "";
+      try {
+        const body = bodyText ? JSON.parse(bodyText) : {};
+        detail = typeof body.detail === "string" ? body.detail : "";
+      } catch {
+        // Keep the HTTP status as the actionable error when the body is not JSON.
+      }
+      throw new Error(detail || "Run stream failed (" + response.status + ")");
+    }
+    if (!response.body) {
+      throw new Error("The server did not open the run stream.");
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
