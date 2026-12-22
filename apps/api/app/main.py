@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -97,6 +98,16 @@ async def _ensure_folder(session: AsyncSession, name: str) -> Folder:
     session.add(folder)
     await session.flush()
     return folder
+
+
+async def _mark_run_interrupted(run: TaskRun, session: AsyncSession) -> None:
+    run.status = "failed"
+    run.error = "Run interrupted because the client disconnected or cancelled the request."
+    run.finished_at = datetime.now(timezone.utc)
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
 
 
 async def _database_reachable() -> bool:
@@ -220,6 +231,9 @@ async def create_run(payload: RunRequest, session: AsyncSession = Depends(get_se
     except (GatewayNotConfigured, GatewayError) as error:
         run.status = "failed"
         run.error = str(error)
+    except asyncio.CancelledError:
+        await _mark_run_interrupted(run, session)
+        raise
     except Exception as error:
         run.status = "failed"
         run.error = f"Run failed: {str(error)[:500]}"
@@ -276,6 +290,9 @@ async def stream_run(payload: RunRequest, session: AsyncSession = Depends(get_se
         except (GatewayNotConfigured, GatewayError) as error:
             run.status = "failed"
             run.error = str(error)
+        except asyncio.CancelledError:
+            await _mark_run_interrupted(run, session)
+            raise
         except Exception as error:
             run.status = "failed"
             run.error = f"Run failed: {str(error)[:500]}"
@@ -315,6 +332,9 @@ async def create_group_chat(
     except (GatewayNotConfigured, GatewayError) as error:
         run.status = "failed"
         run.error = str(error)
+    except asyncio.CancelledError:
+        await _mark_run_interrupted(run, session)
+        raise
     except Exception as error:
         run.status = "failed"
         run.error = f"Group chat failed: {str(error)[:500]}"
