@@ -110,9 +110,9 @@ async def _mark_run_interrupted(run: TaskRun, session: AsyncSession) -> None:
         await session.rollback()
 
 
-async def _database_reachable() -> bool:
+async def _database_reachable(database_engine: Any = engine) -> bool:
     try:
-        async with engine.connect() as connection:
+        async with database_engine.connect() as connection:
             await connection.execute(text("SELECT 1"))
     except Exception:
         return False
