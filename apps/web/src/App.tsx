@@ -845,7 +845,7 @@ function App() {
       await refresh();
     } catch (e) {
       if ((e as { name?: string })?.name === "AbortError") {
-        setNotice("Stopped — the composer is ready again. The server may still finish that run in the background.");
+        setNotice("Stopped — the response was closed. Check history for the run status.");
       } else {
         setError(e instanceof Error ? e.message : "The task could not be started");
       }
