@@ -120,6 +120,12 @@ The graph is finite. A critic can identify gaps and recommend corrections; it ca
 
 Provider credentials remain in environment variables / the gateway's own secure credential store. They are not returned by the registry API or sent to the browser.
 
+## Health and operational state
+
+- `GET /health` executes `SELECT 1` against PostgreSQL. It returns HTTP 503 when the database cannot be reached, so the Compose API healthcheck does not mistake a live process with a failed database connection for a ready service.
+- `GET /api/status` reports database connectivity and gateway availability separately. A missing or unavailable model gateway does not make the API process unhealthy; it does mean coding runs cannot be assumed to work.
+- A healthy API response is not proof that an end-to-end coding run works. Verify model discovery, a real or controlled test completion, run persistence, and recovery from provider or database failures separately.
+
 ## Persistence and lifecycle
 
 PostgreSQL is used for imports, conversations, messages, memories and run records. pgvector is enabled but embeddings are not generated yet; embedding model choice and vector dimensionality must be explicit before enabling vector search.
