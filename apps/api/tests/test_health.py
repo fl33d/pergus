@@ -1,0 +1,72 @@
+import pytest
+from fastapi import HTTPException
+
+from app import main
+from app.gateway import GatewayError
+
+
+@pytest.mark.asyncio
+async def test_health_reports_database_connection(monkeypatch):
+    async def reachable():
+        return True
+
+    monkeypatch.setattr(main, "_database_reachable", reachable)
+
+    assert await main.health() == {
+        "status": "ok",
+        "service": "pergus-api",
+        "database": "connected",
+    }
+
+
+@pytest.mark.asyncio
+async def test_health_returns_service_unavailable_when_database_is_down(monkeypatch):
+    async def unreachable():
+        return False
+
+    monkeypatch.setattr(main, "_database_reachable", unreachable)
+
+    with pytest.raises(HTTPException) as error:
+        await main.health()
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Database unavailable"
+
+
+@pytest.mark.asyncio
+async def test_status_does_not_claim_database_is_connected_when_it_is_down(monkeypatch):
+    async def unreachable():
+        return False
+
+    async def unavailable_registry():
+        raise GatewayError("gateway unavailable")
+
+    monkeypatch.setattr(main, "_database_reachable", unreachable)
+    monkeypatch.setattr(main, "get_model_registry", unavailable_registry)
+
+    result = await main.status()
+
+    assert result["database"] == "disconnected"
+    assert result["gateway"]["reachable"] is False
+
+
+@pytest.mark.asyncio
+async def test_status_reports_database_connection_when_gateway_is_available(monkeypatch):
+    async def reachable():
+        return True
+
+    async def available_registry():
+        return {
+            "configured": True,
+            "gateways": [{"name": "test", "reachable": True}],
+            "data": [{"model_id": "test-model", "available": True}],
+        }
+
+    monkeypatch.setattr(main, "_database_reachable", reachable)
+    monkeypatch.setattr(main, "get_model_registry", available_registry)
+
+    result = await main.status()
+
+    assert result["database"] == "connected"
+    assert result["gateway"]["reachable"] is True
+    assert result["gateway"]["ready_models"] == 1
