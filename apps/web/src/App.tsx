@@ -3,7 +3,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Chat as ChatIcon, History as HistoryIcon, Memory as MemoryIcon, Models as ModelsIcon, Settings as SettingsIcon, SidebarToggle, Plus as PlusIcon, QuickSearch as QuickSearchIcon, SmartRouting as SmartRoutingIcon, GroupChat as GroupChatIcon, WebSearch as WebSearchIcon, Mic as MicIcon, ArrowUp as ArrowUpIcon, ArrowDown as ArrowDownIcon, StopSquare as StopSquareIcon, Copy as CopyIcon, Check as CheckIcon, Chevron as ChevronIcon, Refresh as RefreshIcon, StatusCompleted, StatusFailed, StatusIdle, StatusRunning, ArchiveIcon, FileUpIcon, BookOpenIcon, MenuIcon, PinIcon, FolderIcon, FolderPlusIcon, TrashIcon, SendIcon, ShieldCheckIcon, XIcon, ChevronRightIcon, ArrowRightIcon, ArrowUpRightIcon, Gear as GearIcon, Sun as SunIcon, Sliders as SlidersIcon } from "./components/Icons";
 import { BrandIcon } from "./components/BrandIcons";
-import { Homepage } from "./components/Homepage";
 import { Command } from "cmdk";
 import { api, type Folder as FolderRecord, type MemoryItem, type ModelCard, type RunResult, type StatusInfo } from "./api";
 
@@ -213,8 +212,6 @@ function App() {
   const [systemLight, setSystemLight] = useState(() => window.matchMedia("(prefers-color-scheme: light)").matches);
   const effectiveTheme: "dark" | "light" = themePref === "system" ? (systemLight ? "light" : "dark") : themePref;
   const [displayName, setDisplayName] = useState(() => { try { return window.localStorage.getItem("pergus-display-name") || "hamood"; } catch { return "hamood"; } });
-  const [entered, setEntered] = useState(() => { try { return window.localStorage.getItem("pergus-entered") === "1"; } catch { return false; } });
-  const enterApp = () => { try { window.localStorage.setItem("pergus-entered", "1"); } catch { /* localStorage optional. */ } setEntered(true); };
   useEffect(() => { try { window.localStorage.setItem("pergus-display-name", displayName); } catch { /* Display name is optional. */ } }, [displayName]);
   const shownName = displayName.trim() || "hamood";
   const avatarLetter = shownName.charAt(0).toUpperCase();
@@ -845,7 +842,7 @@ function App() {
       await refresh();
     } catch (e) {
       if ((e as { name?: string })?.name === "AbortError") {
-        setNotice("Stopped — the response was closed. Check history for the run status.");
+        setNotice("Stopped — the composer is ready again. The server may still finish that run in the background.");
       } else {
         setError(e instanceof Error ? e.message : "The task could not be started");
       }
@@ -966,9 +963,7 @@ function App() {
     const matchesSearch = !query || [
       model.name, model.model_id, model.provider, model.gateway_name, model.execution_status,
     ].some((value) => String(value || "").toLowerCase().includes(query));
-    const matchesCapabilities = modelFilters.every((capability) => capability === "free-models"
-      ? model.pricing_status === "free"
-      : model.capabilities.includes(capability));
+    const matchesCapabilities = modelFilters.every((capability) => model.capabilities.includes(capability));
     const minimum = Number(minimumContext);
     const matchesContext = !minimum || (model.context_length ?? 0) >= minimum;
     return matchesSearch && matchesCapabilities && matchesContext;
@@ -1015,8 +1010,7 @@ function App() {
   const capabilityOptions = useMemo(() => {
     const counts = new Map<string, number>();
     modelCatalog.forEach((model) => model.capabilities.forEach((cap) => counts.set(cap, (counts.get(cap) || 0) + 1)));
-    const capabilities = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    return [["free-models", modelCatalog.filter((model) => model.pricing_status === "free").length] as [string, number], ...capabilities];
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [modelCatalog]);
 
   function chooseSearchItem(item: SearchItem) {
@@ -1212,8 +1206,6 @@ function App() {
               </div>
             </form>
   );
-
-  if (!entered) return <Homepage onEnter={enterApp} />;
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "sidebar-is-collapsed" : ""} ${prefs.codeWrap ? "code-wrap-on" : ""}`}>
@@ -1428,14 +1420,14 @@ function App() {
 
         {view === "models" && <><div className="view-header"><span className="view-header-title">Models</span><span className="view-header-telemetry">{gatewayReady ? "Default gateway connected" : "Gateway offline"}</span><input className="view-header-search" value={modelSearch} onChange={(event) => setModelSearch(event.target.value)} placeholder="Search models or providers..." aria-label="Search model catalogue" />{modelSearch && <button type="button" className="model-search-clear" onClick={() => setModelSearch("")}>Clear search</button>}<select className="view-header-select" value={minimumContext} onChange={(event) => setMinimumContext(event.target.value)} aria-label="Minimum context length"><option value="0">Any context</option><option value="32768">32K+</option><option value="131072">128K+</option><option value="1048576">1M+</option></select><span className="view-header-note tabular-nums">Showing {visibleModels.length} of {modelCatalog.length}</span></div><div className="page-wrap" key={view}><section className="content-view content-models">
           <div className="model-pool-toolbar">
-            <div className="segmented-control models-segmented" ref={capabilitySegRef} role="group" aria-label="Filter by capability or price">
+            <div className="segmented-control models-segmented" ref={capabilitySegRef} role="group" aria-label="Filter by capability">
               <span className="segmented-thumb" aria-hidden="true" style={{ transform: `translateX(${capabilityThumb.x}px)`, width: capabilityThumb.w, opacity: capabilityThumb.ready ? 1 : 0 }} />
               <button type="button" data-seg="all" className={!modelFilters.length ? "selected" : ""} aria-pressed={!modelFilters.length} onClick={() => setModelFilters([])}>All</button>
               {capabilityOptions.map(([capability, count]) => <button key={capability} type="button" data-seg={capability} className={modelFilters.includes(capability) ? "selected" : ""} aria-pressed={modelFilters.includes(capability)} onClick={() => setModelFilters(modelFilters.includes(capability) ? [] : [capability])}>{capabilityLabel(capability)} · {count}</button>)}
             </div>
           </div>
-          <div className="model-pool-results-head"><span className="model-results-count tabular-nums">Showing {visibleModels.length} of {modelCatalog.length} models</span><span className="section-note">Free means the gateway marks a free-tier pool or reports zero input and output pricing.</span><button type="button" disabled={!modelFilters.length && !modelSearch && minimumContext === "0"} onClick={() => { setModelFilters([]); setMinimumContext("0"); setModelSearch(""); }}>Clear filters</button></div>
-          {modelCatalogLoading ? <EmptyState title="Loading model catalogue" text="Discovering models across configured gateways." /> : visibleModels.length ? <div className="model-catalog-list">{visibleModels.map((model) => <article className="model-row" key={model.id} title={`${model.provider} · ${model.gateway_name}`} tabIndex={0} onClick={() => setModelInspector(model)} onKeyDown={(event) => { if (event.key === "Enter") setModelInspector(model); }}><span className={model.available ? "model-row-dot is-online" : "model-row-dot"} aria-hidden="true" /><span className="model-brand-icon"><BrandIcon name={`${model.name} ${model.id}`} provider={model.provider} gateway={model.gateway_name} size={16} /></span><div className="model-row-name"><strong title={model.name}>{model.name}</strong></div><div className="model-row-chips">{model.pricing_status === "free" && <span className="model-row-chip" key="pricing-free">Free</span>}{model.capabilities.map((capability) => <span className="model-row-chip" key={capability}>{capabilityLabel(capability)}</span>)}</div><span className="model-row-context tabular-nums">{model.context_length ? formatContext(model.context_length) : "—"}</span><span className="model-row-id" title={model.id}>{model.id}</span><button type="button" className="model-row-copy" aria-label={`Copy model ID for ${model.name}`} onClick={(event) => { event.stopPropagation(); copyModelId(model); }}><CopyIcon size={13} />Copy ID</button><button type="button" className="model-row-use" disabled={!model.available} aria-label={`Use ${model.name} in Chat`} onClick={(event) => { event.stopPropagation(); useModelInChat(model); }}>Use in Chat</button></article>)}</div> : <EmptyState title="No models match these filters" text="Change the search or capability filters to see more models." />}
+          <div className="model-pool-results-head"><span className="model-results-count tabular-nums">Showing {visibleModels.length} of {modelCatalog.length} models</span><button type="button" disabled={!modelFilters.length && !modelSearch && minimumContext === "0"} onClick={() => { setModelFilters([]); setMinimumContext("0"); setModelSearch(""); }}>Clear filters</button></div>
+          {modelCatalogLoading ? <EmptyState title="Loading model catalogue" text="Discovering models across configured gateways." /> : visibleModels.length ? <div className="model-catalog-list">{visibleModels.map((model) => <article className="model-row" key={model.id} title={`${model.provider} · ${model.gateway_name}`} tabIndex={0} onClick={() => setModelInspector(model)} onKeyDown={(event) => { if (event.key === "Enter") setModelInspector(model); }}><span className={model.available ? "model-row-dot is-online" : "model-row-dot"} aria-hidden="true" /><span className="model-brand-icon"><BrandIcon name={`${model.name} ${model.id}`} provider={model.provider} gateway={model.gateway_name} size={16} /></span><div className="model-row-name"><strong title={model.name}>{model.name}</strong></div><div className="model-row-chips">{model.capabilities.map((capability) => <span className="model-row-chip" key={capability}>{capabilityLabel(capability)}</span>)}</div><span className="model-row-context tabular-nums">{model.context_length ? formatContext(model.context_length) : "—"}</span><span className="model-row-id" title={model.id}>{model.id}</span><button type="button" className="model-row-copy" aria-label={`Copy model ID for ${model.name}`} onClick={(event) => { event.stopPropagation(); copyModelId(model); }}><CopyIcon size={13} />Copy ID</button><button type="button" className="model-row-use" disabled={!model.available} aria-label={`Use ${model.name} in Chat`} onClick={(event) => { event.stopPropagation(); useModelInChat(model); }}>Use in Chat</button></article>)}</div> : <EmptyState title="No models match these filters" text="Change the search or capability filters to see more models." />}
         </section></div></>}
 
         {settingsOpen && <div className="settings-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettings(); }}><div className="settings-modal" role="dialog" aria-modal="true" aria-label="Settings"><section className="content-settings">
@@ -1508,7 +1500,7 @@ function App() {
                       <div className="gateway-detail-head"><strong>{effectiveGateway.name}</strong><span className="tabular-nums">{effectiveGateway.model_count} models</span></div>
                       <div className="settings-details">
                         <div><span>Status</span><strong>{effectiveGateway.reachable ? "Reachable" : "Offline"}</strong></div>
-                        <div><span>Ready models</span><strong className="tabular-nums">{effectiveGateway.model_count}</strong></div><div><span>Pricing</span><strong>{effectiveGateway.pricing_mode === "free" ? "Free-tier pool" : effectiveGateway.pricing_mode === "paid" ? "Paid gateway" : "Provider-reported / unknown"}</strong></div>
+                        <div><span>Ready models</span><strong className="tabular-nums">{effectiveGateway.model_count}</strong></div>
                         <div><span>Credentials</span><strong>Server-side .env only</strong></div>
                       </div>
                       {effectiveGateway.error && <p className="settings-help">{effectiveGateway.error}</p>}
@@ -1580,7 +1572,7 @@ function App() {
             <div><span>Gateway</span><strong>{modelInspector.gateway_name || "Default gateway"}</strong></div>
             <div><span>Execution</span><strong>{modelInspector.execution_status || "—"}</strong></div>
           </div>
-          <div className="model-inspector-chips">{modelInspector.pricing_status && <span className="model-row-chip" key="pricing-status">{modelInspector.pricing_status === "free" ? "Free" : modelInspector.pricing_status === "paid" ? "Paid" : "Price unknown"}</span>}{modelInspector.capabilities.map((capability) => <span className="model-row-chip" key={capability}>{capabilityLabel(capability)}</span>)}</div>
+          <div className="model-inspector-chips">{modelInspector.capabilities.map((capability) => <span className="model-row-chip" key={capability}>{capabilityLabel(capability)}</span>)}</div>
           <div className="model-inspector-id"><span>Model ID</span><code title={modelInspector.id}>{modelInspector.id}</code></div>
           <div className="model-inspector-actions">
             <button type="button" className="quiet-button" onClick={() => copyModelId(modelInspector)}><CopyIcon size={13} /> Copy ID</button>
@@ -1629,7 +1621,6 @@ function runModeLabel(mode?: string) {
 }
 
 function capabilityLabel(capability: string) {
-  if (capability === "free-models") return "Free";
   if (capability === "json") return "JSON";
   return capability[0].toUpperCase() + capability.slice(1);
 }
