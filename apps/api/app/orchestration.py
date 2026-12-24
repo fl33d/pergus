@@ -378,6 +378,28 @@ async def run_task(
     return await graph.ainvoke(initial)
 
 
+async def stream_task(
+    *, prompt: str, mode: str, strategy: str, approved_memory: list[dict[str, str]]
+):
+    """Yield (node_name, merged_state) after each workflow stage completes."""
+    graph = build_workflow()
+    state: dict[str, Any] = {
+        "prompt": prompt,
+        "mode": mode,
+        "strategy": strategy,
+        "approved_memory": approved_memory,
+        "events": [{"stage": "started", "status": "complete", "detail": f"{mode.title()} run started"}],
+        "worker_results": [],
+        "sources": [],
+    }
+    yield "started", dict(state)
+    async for chunk in graph.astream(state, stream_mode="updates"):
+        for node_name, update in chunk.items():
+            if isinstance(update, dict):
+                state.update(update)
+            yield node_name, dict(state)
+
+
 async def run_group_chat(
     *,
     prompt: str,

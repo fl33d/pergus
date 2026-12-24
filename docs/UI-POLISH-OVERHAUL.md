@@ -1,5 +1,8 @@
 # pergus — UI polish overhaul
 
+> **Current direction — 22 December 2026:** Use `fleed.app` as the ecosystem reference. Keep the approved portal unchanged. Apply its hierarchy, spacing, neutral surfaces, alignment, restrained borders and direct controls to pergus without copying the portal layout. T3 Code is a development host, not a product design template. Keep pergus focused on real coding tasks, model selection, agent output, diffs and verification. Remove placeholder controls, invented activity, fake metrics, hype and repeated labels. This note supersedes earlier visual-direction references below where they conflict; the research is retained for history.
+
+
 **Working branch:** `ui-polish-overhaul`  
 **Intended destination:** `ai.fleed.app`  
 **Current service:** pergus / local-first multi-model gateway  
@@ -7,7 +10,7 @@
 
 ## Design brief
 
-Build a calm, dark, Mac-like multi-model workspace that feels related to hamood.uk without turning into a copy of Claude, T3 or any other reference. Keep the controls attached to the work they affect. Motion should clarify a change of state, not become the content.
+Build a coding workspace around real tasks, code changes and results. Keep controls next to the work they affect. Use motion only to communicate state. Avoid copying another product's layout.
 
 ## Research notes
 

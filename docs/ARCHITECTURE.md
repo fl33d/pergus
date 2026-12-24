@@ -22,7 +22,7 @@ The legacy single-gateway settings remain supported:
 - FLEEDAI_GATEWAY_BASE_URL
 - FLEEDAI_GATEWAY_API_KEY
 
-When FLEEDAI_GATEWAYS_JSON is non-empty, it defines the active named gateway connections instead. Every entry has an identifier, display name, base URL, enabled flag, and optional API-key environment-variable reference. Credentials are never embedded in gateway JSON. API-key environment-variable names must use the FLEEDAI_ prefix.
+When FLEEDAI_GATEWAYS_JSON is non-empty, it defines the active named gateway connections instead. Every entry has an identifier, display name, base URL, enabled flag, optional API-key environment-variable reference, and optional pricing_mode (free, paid, or unknown). Credentials are never embedded in gateway JSON. API-key environment-variable names must use the FLEEDAI_ prefix. The legacy FreeLLMAPI hostname is recognised as its free-tier aggregator; other gateways default to unknown unless explicitly configured.
 
 Example JSON:
 
@@ -33,7 +33,8 @@ Example JSON:
     "base_url": "http://freellmapi:3001/v1",
     "api_key_env": "FLEEDAI_GATEWAY_API_KEY",
     "enabled": true,
-    "models_params": {"execution_status": "ready"}
+    "models_params": {"execution_status": "ready"},
+    "pricing_mode": "free"
   },
   {
     "id": "openrouter",
@@ -63,7 +64,7 @@ The registry normalises fields when the upstream catalogue supplies them:
 - Reliability, speed and intelligence scores
 - Rate-limit and pricing metadata when published by the endpoint
 
-Missing metadata remains unknown. pergus does not invent benchmark scores, context lengths, pricing or quota allowances. Registry results are cached briefly to avoid querying every gateway for every worker request.
+A model is marked free only when explicit zero-price input/output metadata is present or its configured gateway is an explicitly declared free-tier pool. Non-zero model-level prices take precedence over a gateway default. Missing or partial metadata from other gateways stays unknown; availability alone does not prove a model is free. Registry results are cached briefly to avoid querying every gateway for every worker request.
 
 ## Routing and fallback
 
@@ -118,6 +119,12 @@ The graph is finite. A critic can identify gaps and recommend corrections; it ca
 - Provider inference: receives only the task and selected approved memory; never the raw archive.
 
 Provider credentials remain in environment variables / the gateway's own secure credential store. They are not returned by the registry API or sent to the browser.
+
+## Health and operational state
+
+- `GET /health` executes `SELECT 1` against PostgreSQL. It returns HTTP 503 when the database cannot be reached, so the Compose API healthcheck does not mistake a live process with a failed database connection for a ready service.
+- `GET /api/status` reports database connectivity and gateway availability separately. A missing or unavailable model gateway does not make the API process unhealthy; it does mean coding runs cannot be assumed to work.
+- A healthy API response is not proof that an end-to-end coding run works. Verify model discovery, a real or controlled test completion, run persistence, and recovery from provider or database failures separately.
 
 ## Persistence and lifecycle
 

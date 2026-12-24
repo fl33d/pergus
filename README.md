@@ -1,10 +1,10 @@
 # pergus
 
-**An AI-powered software development workspace.** One interface; multiple independent workers; one controlled orchestration layer.
+**A coding workspace that coordinates models and agents.**
 
-pergus is designed to plan a task, assign separate pieces of work to suitable models, compare their contributions, optionally critique the result, and synthesise a final answer. It does not send your whole conversation archive to every model.
+pergus plans tasks, assigns bounded work, compares model outputs and combines the results. It can add a review step and sends each model only the context selected for its task.
 
-> **Rebrand note:** pergus was previously developed as FleedAI / Code. The product name, interface branding and metadata now use **pergus** (the AI coding product within the fleed ecosystem). Internal identifiers that would orphan existing data — the Docker Compose project and volume names, database defaults, and the API package name — intentionally keep their existing values until a planned data migration. History and attribution are preserved.
+> **Project history:** pergus was previously developed under the names fleedai and Code. The current product name is **pergus**. Internal identifiers that would orphan existing data — the Docker Compose project and volume names, database defaults, and the API package name — intentionally keep their existing values until a planned data migration. History and attribution are preserved.
 
 ## Languages and technologies
 
@@ -16,7 +16,7 @@ pergus is designed to plan a task, assign separate pieces of work to suitable mo
 
 ## Current build status
 
-This starter is the first implementation scaffold, not a finished production platform. The four ZIP-importer tests pass, and the Compose/Python/frontend manifests parse. Locally verified on CachyOS with Docker Compose: the API and PostgreSQL are healthy, FreeLLMAPI is reachable, model discovery works, and an end-to-end chat response has been returned through the Kilo route. The API currently returns a run after the bounded workflow finishes; live token-by-token progress and resumable checkpoints are later work.
+This repository is an active development build, not a verified production release. The latest recorded Quality workflow on 22 December 2026 completed successfully. It builds the frontend and runs the API test suite. It does not verify the full browser-to-provider path, long-running agent workflows, restart recovery or a production deployment. The user has reported instability; a green CI run must not be treated as proof that pergus is stable end to end. Check the target runtime and the affected workflows before each release.
 
 - FastAPI backend with LangGraph task flow (`quick`, `normal`, `deep`).
 - React + Vite frontend with task submission, run history, gateway status and memory review.
@@ -143,7 +143,8 @@ To configure multiple gateways, set \`FLEEDAI_GATEWAYS_JSON\` in the root \`.env
     "base_url": "http://freellmapi:3001/v1",
     "api_key_env": "FLEEDAI_GATEWAY_API_KEY",
     "enabled": true,
-    "models_params": {"execution_status": "ready"}
+    "models_params": {"execution_status": "ready"},
+    "pricing_mode": "free"
   },
   {
     "id": "openrouter",
@@ -165,7 +166,7 @@ FLEEDAI_GATEWAY_FALLBACK_ATTEMPTS=3
 
 Only configure providers and accounts you are eligible to use under their current terms. Keep \`.env\` mode 600 and never put credentials in the JSON, frontend, source files or Git.
 
-The API discovers each enabled gateway's \`/models\` endpoint, normalises provider, context length and reported capabilities (such as vision and tool calling), and records supplied reliability/speed/intelligence metrics when available. Missing metrics are left unknown rather than invented. The router ranks eligible models by the selected strategy, assigns distinct models/providers to parallel workers where metadata permits, and tries a bounded number of alternatives after retryable provider errors such as rate limits or temporary outages.
+The API discovers each enabled gateway's \`/models\` endpoint, normalises provider, context length and reported capabilities (such as vision and tool calling), and records supplied reliability/speed/intelligence metrics when available. Missing metrics are left unknown rather than invented. Model pricing is classified as **free**, **paid** or **unknown**. A gateway can explicitly declare its catalogue pricing mode (`pricing_mode`); the legacy FreeLLMAPI connection is recognised as a free-tier aggregator. Otherwise, Pergus uses complete zero-priced input/output metadata for the Free label, marks non-zero prices as paid, and leaves missing or partial pricing unknown. An explicit per-model price takes precedence over the gateway default. The Models view includes a Free filter for confirmed zero-cost and declared free-tier models. This label does not guarantee availability, quota, or eligibility. The router ranks eligible models by the selected strategy, assigns distinct models/providers to parallel workers where metadata permits, and tries a bounded number of alternatives after retryable provider errors such as rate limits or temporary outages.
 
 When FreeLLMAPI is the only configured gateway, pergus preserves its native \`auto:fast\`, \`auto:balanced\` and \`auto:smart\` routing so its own upstream quotas and chain scores remain in control. When multiple gateways are configured, pergus can choose directly from the combined model pool.
 
@@ -252,4 +253,4 @@ No public unauthenticated deployment, paid services, automatic account creation,
 
 ## Interface design
 
-The current interface direction builds on the private **Operator** workbench. Its three design drafts and Cloudflare-inspired interaction principles are documented in [docs/HAMOOD-SIGNATURE-REVIEW-2026-11-29.md](docs/HAMOOD-SIGNATURE-REVIEW-2026-11-29.md). pergus remains local-first and Cloudflare Access protected; this visual direction does not expose it publicly.
+Use [fleed.app](https://fleed.app) as the visual reference for the ecosystem's restrained style. Keep pergus focused on the task, model selection, real agent output and review. Do not copy the portal's layout or add placeholder navigation, fake activity, invented metrics or decorative panels. Keep the existing local-first and access boundaries.

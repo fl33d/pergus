@@ -61,6 +61,7 @@ async def _fetch_connection_models(connection: GatewayConnection) -> tuple[list[
         "configured": connection.configured,
         "reachable": False,
         "model_count": 0,
+        "pricing_mode": connection.pricing_mode,
         "error": connection.error,
     }
     if not connection.enabled:

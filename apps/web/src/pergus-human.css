@@ -270,7 +270,7 @@ a {
 }
 
 .chat-tree-list { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
-.recent-run { display: flex; align-items: flex-start; min-height: 48px; border-radius: 8px; }
+.recent-run { display: flex; align-items: flex-start; min-height: 48px; border-radius: 8px; overflow: hidden; }
 .recent-run:hover { background: var(--surface-hover); }
 .recent-run-open {
   display: flex;
@@ -1705,7 +1705,7 @@ button, .sidebar-view-link, .new-chat-button, .quick-search-button { font-weight
 /* Grid track must be minmax(0,1fr): a bare auto track sizes to the longest
    title and the sidebar clips the overflow instead of truncating. */
 .chat-tree-list { grid-template-columns: minmax(0, 1fr); }
-.recent-run { min-height: 32px; border-radius: 8px; align-items: center; min-width: 0; }
+.recent-run { min-height: 32px; border-radius: 8px; align-items: center; min-width: 0; overflow: hidden; }
 .recent-run:hover { background: var(--bg-surface-hover); }
 .recent-run-open { flex-direction: row; align-items: center; gap: 9px; padding: 6px 8px 6px 12px; }
 .recent-run-title {
